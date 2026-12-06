@@ -1,0 +1,35 @@
+.scholarship-fieldset { margin-top: 4px; }
+.scholarship-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.simple-form .scholarship-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d8dfe2;
+  border-radius: 4px;
+  padding: 13px 16px;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 500;
+  background: transparent;
+  cursor: pointer;
+}
+.profile-form .simple-form .scholarship-options label.chosen { border-color: #d8dfe2; background: #f2f5f5; }
+.profile-form .simple-form .scholarship-options input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
+.profile-form .simple-form input:not([type="radio"]) { outline: none !important; box-shadow: none !important; border: 0; border-bottom: 1px solid #bac3c9; border-radius: 0; background: transparent; }
+.profile-form .simple-form input:not([type="radio"]):focus,
+.profile-form .simple-form input:not([type="radio"]):focus-visible { outline: none !important; box-shadow: none !important; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+.profile-form .simple-form input[type="radio"]:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 520px) { .scholarship-options { flex-direction: column; } }
+.profile-scholarship-locked { border-top: 1px solid var(--line); padding-top: 18px; }
+.profile-scholarship-locked > p:nth-child(2) { font-size: .87rem; margin-top: 12px; margin-bottom: 0; }
+
+.onboarding-screen { min-height: 100dvh; background: var(--background); padding: clamp(38px, 7vw, 72px) 0 90px; }
+.onboarding-content { max-width: 990px; }
+.onboarding-back { display: inline-block; margin-bottom: 45px; color: var(--muted); font-size: .82rem; font-weight: 500; text-decoration: none; }
+.onboarding-back:hover, .onboarding-back:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+.profile-email-label { display: block; font-size: .8rem; font-weight: 600; }
+.profile-email-value { padding: 11px 0; margin: 8px 0 0; min-height: 42px; border-bottom: 1px solid #bac3c9; font-size: .85rem; overflow-wrap: anywhere; }
+@media (max-width: 740px) {
+  .onboarding-screen { padding: 33px 0 65px; }
+  .onboarding-back { margin-bottom: 30px; }
+}

@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { requireSession,requireProfile,allowRoles } from '../middlewares/auth.js';
+import { getPublicPeriod,getAdminPeriods,updatePeriods,getStaffWork } from '../models/periodModel.js';
+import { listReturnNotices } from '../services/returnNoticeService.js';
+import { streamPeriod } from '../services/periodStream.js';
+const router=Router();
+const wrap=fn=>async(req,res,next)=>{try{res.set('Cache-Control','no-store');res.json(await fn(req));}catch(e){next(e);}};
+router.get('/return-notices',requireSession,requireProfile,allowRoles('student'),wrap(req=>listReturnNotices(req.user)));
+router.get('/staff',requireSession,requireProfile,allowRoles('supervisor','delivery','technician'),wrap(req=>getStaffWork(req.user.uid,req.profile.role,req.query.operations!=='0')));
+router.get('/stream',streamPeriod);
+router.get('/current',wrap(()=>getPublicPeriod()));
+router.get('/',requireSession,requireProfile,allowRoles('administrator'),wrap(()=>getAdminPeriods()));
+router.patch('/',requireSession,requireProfile,allowRoles('administrator'),wrap(req=>updatePeriods(req.body,req.user.uid)));
+export default router;
