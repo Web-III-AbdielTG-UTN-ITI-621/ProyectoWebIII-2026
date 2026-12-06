@@ -1,0 +1,31 @@
+export const scenarios = [
+['Sin solicitud','Aún no tienes una solicitud','Presenta los documentos requeridos para iniciar el trámite.','Presentar solicitud'],
+['Incompleta','Completa tu solicitud','Te faltan 2 de los 5 documentos requeridos.','Continuar solicitud','Boleta de matrícula y formulario del garante.'],
+['Validación incorrecta','Hay un documento por corregir','La boleta de matrícula no superó la validación del archivo.','Corregir documento','Adjunta un PDF válido.'],
+['Lista para enviar','Tu solicitud está lista','Has completado la documentación requerida.','Enviar solicitud'],
+['Pendiente de revisión','Recibimos tu solicitud','Te informaremos cuando se revise tu documentación.','Consultar solicitud'],
+['En revisión','Estamos revisando tu solicitud','No necesitas realizar ninguna acción por ahora.','Consultar solicitud'],
+['Subsanación','Necesitamos que corrijas un documento','Sustituye el formulario del garante.','Revisar observaciones','Adjunta una copia legible de la identificación del garante.','Responder antes del','10 de diciembre de 2026'],
+['Nueva revisión','Recibimos tus correcciones','El supervisor revisará los documentos actualizados.','Consultar solicitud'],
+['Rechazada','Tu solicitud no fue aprobada','Consulta los motivos de la resolución.','Consultar resolución','No se acreditaron los requisitos solicitados.'],
+['Plazo vencido','El plazo de corrección ha finalizado','No recibimos los documentos requeridos a tiempo.','Consultar solicitud'],
+['Aprobada','Tu solicitud fue aprobada','Estamos gestionando la asignación de un dispositivo.','Consultar detalles'],
+['Preparación','Estamos preparando tu dispositivo','Te avisaremos cuando podamos coordinar la entrega.','Consultar dispositivo','Dell Latitude 5420 · UTN-LAP-024'],
+['Retiro programado','Tu dispositivo está listo para retirar','Acude a la oficina de entrega de dispositivos.','Consultar retiro','Dell Latitude 5420 · UTN-LAP-024','Fecha y hora de retiro','12 de diciembre de 2026 · 10:00 a. m.'],
+['Retiro vencido','Tu retiro está pendiente','La cita programada ha finalizado.','Consultar retiro','Comunícate con el encargado para reprogramar.'],
+['Préstamo activo','Tu préstamo está activo','Conserva el dispositivo en buenas condiciones.','Consultar préstamo','Dell Latitude 5420 · UTN-LAP-024','Fecha de devolución','26 de marzo de 2027'],
+['Devolución próxima','Se acerca la devolución','Coordina la devolución antes de la fecha indicada.','Consultar devolución','Dell Latitude 5420 · UTN-LAP-024','Fecha de devolución','26 de marzo de 2027'],
+['Devolución vencida','Tienes una devolución pendiente','El plazo para devolver el dispositivo ha finalizado.','Contactar al encargado','Comunícate con nosotros para coordinar la devolución.','Fecha límite anterior','26 de marzo de 2027'],
+['Inspección','Recibimos tu dispositivo','El equipo está pendiente de inspección técnica.','Consultar préstamo'],
+['Daño detectado','Tu dispositivo está en revisión','Se detectaron daños que requieren evaluación técnica.','Consultar incidencia','Te informaremos del resultado de la revisión.'],
+['Respuesta requerida','Necesitamos tu respuesta','Existe una incidencia relacionada con tu préstamo.','Responder al supervisor','Comunícate con nosotros para aclarar las circunstancias del daño.','Responder antes del','5 de abril de 2027'],
+['Responsabilidad económica','Tienes una obligación económica pendiente','Consulta la resolución autorizada y sus instrucciones.','Consultar resolución','Monto ilustrativo: ₡45.000.','Fecha límite','15 de abril de 2027'],
+['Aviso formal','Requerimiento de atención','El plazo concedido ha finalizado sin respuesta registrada.','Consultar requerimiento','Comunícate con la oficina responsable para regularizar tu situación.','Fecha límite','15 de abril de 2027'],
+['Remisión jurídica','Tu caso ha sido remitido a revisión','La instancia competente valorará el expediente.','Consultar expediente','Consulta las comunicaciones y documentos asociados.'],
+['Finalizado · período cerrado','Préstamo finalizado','Has devuelto el dispositivo dentro del plazo establecido. Gracias por tu responsabilidad.','Consultar historial','El período de solicitudes ha finalizado. Mantente pendiente de ApoyoTec para conocer la próxima apertura.'],
+['Finalizado · próxima apertura','Préstamo finalizado','La devolución y la inspección han concluido.','Consultar historial','Podrás presentar una nueva solicitud a partir de la próxima apertura.','Próxima apertura','11 de enero de 2028'],
+['Finalizado · período abierto','Ya puedes presentar una nueva solicitud','Tu préstamo anterior ha finalizado y la convocatoria está abierta.','Presentar solicitud'],
+['Finalizado fuera de plazo','Préstamo finalizado','La devolución fuera de plazo quedó registrada y las incidencias se resolvieron.','Consultar historial','Mantente pendiente de la próxima convocatoria.']
+];
+export function sectionFor(i){return i<11?'Mi solicitud':i<14?'Mi dispositivo':i<23?'Mi préstamo':i===25?'Mi solicitud':'Mi historial';}
+export function toneFor(i){return [8,9,16,20,21,22].includes(i)?'danger':[1,2,6,13,15,18,19].includes(i)?'attention':[10,11,12,14,23,24,25,26].includes(i)?'positive':'neutral';}

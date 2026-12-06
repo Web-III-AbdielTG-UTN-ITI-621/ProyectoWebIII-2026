@@ -1,0 +1,141 @@
+/* Estilos exclusivos de las ventanas de acceso y registro. */
+.access-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(23, 37, 47, .42);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.access-dialog {
+  position: relative;
+  background: #fafaf8;
+  border: 1px solid #e4e8ea;
+  border-radius: 12px;
+  box-shadow: 0 22px 70px rgba(22, 40, 54, .16);
+  width: min(100%, 445px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 36px 38px 30px;
+  color: #253644;
+}
+.access-dialog .access-eyebrow { margin-bottom: 13px; }
+.access-dialog h1 {
+  font-size: clamp(1.85rem, 4vw, 2.25rem);
+  line-height: 1.2;
+  margin: 0 32px 12px 0;
+  font-weight: 400;
+}
+.access-description {
+  font-size: .86rem;
+  line-height: 1.7;
+  color: #687985;
+  margin: 0 0 24px;
+}
+.access-close {
+  position: absolute;
+  right: 21px;
+  top: 21px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #687985;
+  background: transparent;
+}
+.access-close:hover { color: #253644; background: #f0f2f2; }
+.access-close:focus-visible, .access-switch a:focus-visible,
+.access-submit:focus-visible, .access-google-button:focus-visible {
+  outline: 2px solid #253644;
+  outline-offset: 3px;
+}
+.access-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; }
+.access-form { display: grid; gap: 18px; margin: 0; }
+.access-form label {
+  display: grid;
+  gap: 5px;
+  font-size: .78rem;
+  color: #253644;
+  font-weight: 600;
+}
+.access-dialog .access-input {
+  display: block;
+  width: 100%;
+  min-height: 41px;
+  padding: 9px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #bcc6cb;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  color: #253644;
+  font-weight: 400;
+  font-size: .88rem;
+  transition: border-color .18s ease;
+}
+.access-dialog .access-input:focus,
+.access-dialog .access-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-bottom-color: #253644;
+  border-bottom-width: 2px;
+}
+.access-dialog .access-input::placeholder { color: #99a3a9; opacity: 1; }
+.access-dialog .access-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #fafaf8 inset;
+  -webkit-text-fill-color: #253644;
+}
+.access-error { margin: 0; line-height: 1.5; }
+.access-dialog .access-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 3px;
+  justify-content: center;
+  border-radius: 5px;
+  padding: 11px 16px;
+}
+.access-google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 11px;
+  padding: 10px 16px;
+  border: 1px solid #cdd6da;
+  border-radius: 5px;
+  background: #fff;
+  color: #253644;
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.access-google-button:hover { background: #f5f7f7; border-color: #b8c4c9; }
+.access-google-button:disabled { opacity: .65; cursor: not-allowed; }
+.access-google-icon { width: 19px; height: 19px; flex: 0 0 19px; }
+.access-switch {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: .8rem;
+  color: #687985;
+  line-height: 1.7;
+}
+.access-switch a { color: #b8582a; font-weight: 600; text-decoration: none; }
+.access-switch a:hover { color: #9e461f; text-decoration: underline; }
+@media (max-width: 480px) {
+  .access-overlay { padding: 12px; }
+  .access-dialog { max-height: calc(100dvh - 24px); padding: 29px 23px 24px; }
+  .access-dialog h1 { font-size: 1.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-dialog .access-input, .access-google-button { transition: none; }
+}
