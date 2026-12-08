@@ -29,3 +29,37 @@ export async function viewDocument(id) {
     setTimeout(() => URL.revokeObjectURL(url), 120000);
   } catch (error) { if (tab) tab.close(); throw error; }
 }
+
+
+export async function downloadApplicationReport(term, scope) {
+  const token = await auth.currentUser.getIdToken();
+
+  const params = new URLSearchParams({ term, scope });
+
+  const response = await fetch(
+    `/api/applications/report?${params.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('No se pudo generar el reporte.');
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'solicitudes-apoyotec.pdf';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
