@@ -5,8 +5,35 @@ import {
   listSupportTickets, readSupportTicket, createSupportTicket, readSupportMessages,
   readSupportMessage, saveSupportMessage, claimSupportTicket, closeSupportTicket
 } from '../models/supportModel.js';
+import { db } from '../config/firebase.js';
 
 const fail = (message, status) => Object.assign(new Error(message), { status });
+
+export async function listRecipients(role, userId) {
+  const allowedRoles = role === 'student'
+    ? ['supervisor', 'technician', 'delivery']
+    : role === 'administrator'
+      ? ['administrator']
+      : [];
+
+  if (!allowedRoles.length) return [];
+
+  const snapshot = await db.collection('users')
+    .where('active', '==', true)
+    .get();
+
+  return snapshot.docs
+    .filter(doc =>
+      doc.id !== userId &&
+      allowedRoles.includes(doc.data().role)
+    )
+    .map(doc => ({
+      id: doc.id,
+      name: doc.data().name || 'Usuario',
+      role: doc.data().role
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
 
 async function saveImage(ticketId, file) {
   const image = checkSupportImage(file);
@@ -22,10 +49,43 @@ export function listTickets(role, userId) {
 
 export async function createTicket(userId, profile, body, file) {
   const data = validateSupportTicket(body);
+
+  const recipientId = typeof body.recipientId === 'string'
+    ? body.recipientId.trim()
+    : '';
+
+  let recipient = null;
+
+  if (recipientId) {
+    const recipients = await listRecipients(profile.role, userId);
+
+    recipient = recipients.find(item => item.id === recipientId);
+
+    if (!recipient) {
+      throw fail('El destinatario no está disponible.', 400);
+    }
+  } else if (profile.role !== 'student') {
+    throw fail('Seleccioná un destinatario.', 400);
+  }
+
   checkSupportImage(file);
+
   const id = randomUUID();
   const attachment = await saveImage(id, file);
-  return createSupportTicket(userId, profile.name || 'Estudiante', data, attachment, id);
+
+  return createSupportTicket(
+    userId,
+    profile.name || 'Usuario',
+    {
+      ...data,
+      senderRole: profile.role,
+      recipientId: recipient?.id || null,
+      recipientName: recipient?.name || '',
+      recipientRole: recipient?.role || 'supervisor'
+    },
+    attachment,
+    id
+  );
 }
 
 export async function getTicket(id, role, uid) {

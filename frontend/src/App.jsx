@@ -54,7 +54,7 @@ function Application() {
         <Route path="new" element={<Navigate to="/app/presentar" replace />} />
         <Route path="documents" element={<Navigate to="/app/presentar" replace />} />
         <Route path="review/:id" element={<RoleOnly roles={['supervisor','administrator']}><ReviewApplication /></RoleOnly>} />
-        <Route path="support" element={<RoleOnly roles={['student','supervisor','administrator']}><Support /></RoleOnly>} />
+        <Route path="support" element={<RoleOnly roles={['student','supervisor','administrator','technician','delivery']}><Support /></RoleOnly>} />
         <Route path="tracking" element={<Navigate to="/app" replace />} />
         <Route path="incidents" element={<Navigate to="/app/support" replace />} />
         <Route path="messages" element={<Navigate to="/app/support" replace />} />

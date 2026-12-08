@@ -1,4 +1,5 @@
 import { listTickets, createTicket, getTicket, sendTicketMessage, getTicketImage, claimTicket, resolveTicket } from '../services/supportService.js';
+import { listRecipients } from '../services/supportService.js';
 
 export async function list(request, response, next) {
   try { response.json(await listTickets(request.profile.role, request.user.uid)); }
@@ -37,4 +38,14 @@ export async function claim(request, response, next) {
 export async function resolve(request, response, next) {
   try { response.json(await resolveTicket(request.params.id, request.user.uid, request.profile)); }
   catch (error) { next(error); }
+}
+
+export async function recipients(request, response, next) {
+  try {
+    response.json(
+      await listRecipients(request.profile.role, request.user.uid)
+    );
+  } catch (error) {
+    next(error);
+  }
 }

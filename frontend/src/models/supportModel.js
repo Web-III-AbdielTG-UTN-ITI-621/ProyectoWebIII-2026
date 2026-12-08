@@ -4,11 +4,14 @@ import { auth } from '../services/firebase';
 export const getSupportTickets = () => api('/support');
 export const getSupportTicket = id => api(`/support/${encodeURIComponent(id)}`);
 
+export const getSupportRecipients = () => api('/support/recipients');
+
 export function createSupportTicket(data, file) {
   const body = new FormData();
   body.append('category', data.category);
   body.append('subject', data.subject);
   body.append('description', data.description);
+  body.append('recipientId', data.recipientId || '');
   if (file) body.append('file', file);
   return api('/support', { method: 'POST', body });
 }
