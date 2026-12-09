@@ -30,6 +30,11 @@ import {
     getAdministratorRecipients
 } from './notificationRecipients.js';
 
+import {
+    validateDeliveryAccessories,
+    compareReturnAccessories
+} from '../validators/loanAccessoryRules.js';
+
 const fail = (message, status = 409) =>
     Object.assign(new Error(message), { status });
 
@@ -40,7 +45,12 @@ export async function registerLoanOperation(
     role
 ) {
 
-    const { operation, condition, notes } = input || {};
+    const {
+        operation,
+        condition,
+        notes,
+        accessories
+    } = input || {};
 
     if (!['delivery', 'returns'].includes(operation)) {
         throw fail('Operación no válida.', 400);
@@ -59,12 +69,24 @@ export async function registerLoanOperation(
 
     if (operation === 'returns') {
 
-        if (!['excellent', 'good', 'fair', 'damaged'].includes(condition)) {
-            throw fail('Selecciona la condición del equipo.', 400);
+        if (
+            !['excellent', 'good', 'fair', 'damaged']
+                .includes(condition)
+        ) {
+            throw fail(
+                'Selecciona la condición del equipo.',
+                400
+            );
         }
 
-        if (condition === 'damaged' && observation.length < 10) {
-            throw fail('Describe los daños encontrados.', 400);
+        if (
+            condition === 'damaged' &&
+            observation.length < 10
+        ) {
+            throw fail(
+                'Describe los daños encontrados.',
+                400
+            );
         }
     }
 
@@ -100,8 +122,10 @@ export async function registerLoanOperation(
 
         const campus = canonicalCampus(
             operation === 'delivery'
-                ? application.deliveryCampus || application.loanCampus
-                : application.returnCampus || application.loanCampus
+                ? application.deliveryCampus ||
+                  application.loanCampus
+                : application.returnCampus ||
+                  application.loanCampus
         );
 
         if (!campus) {
@@ -110,16 +134,28 @@ export async function registerLoanOperation(
 
         if (
             role === 'delivery' &&
-            !canWorkAt(application, config, uid, operation, campus)
+            !canWorkAt(
+                application,
+                config,
+                uid,
+                operation,
+                campus
+            )
         ) {
-            throw fail('No tienes permiso para esta operación.', 403);
+            throw fail(
+                'No tienes permiso para esta operación.',
+                403
+            );
         }
 
         const equipmentId =
-            application.equipmentId || application.assetCode;
+            application.equipmentId ||
+            application.assetCode;
 
         if (!equipmentId) {
-            throw fail('La solicitud no tiene un equipo asignado.');
+            throw fail(
+                'La solicitud no tiene un equipo asignado.'
+            );
         }
 
         const equipmentRef =
@@ -135,15 +171,25 @@ export async function registerLoanOperation(
         const equipment = equipmentSnapshot.data();
 
         if (equipment.currentLoanId !== id) {
-            throw fail('El equipo no corresponde a este préstamo.');
+            throw fail(
+                'El equipo no corresponde a este préstamo.'
+            );
         }
 
         if (canonicalCampus(equipment.campus) !== campus) {
-            throw fail('El equipo pertenece a otra sede.');
+            throw fail(
+                'El equipo pertenece a otra sede.'
+            );
         }
 
         const period =
-            config.periods[applicationPeriodId(application)];
+            config.periods[
+                applicationPeriodId(application)
+            ];
+
+        const assetCode =
+            equipment.assetCode || equipmentId;
+
 
         // REGISTRAR ENTREGA
 
@@ -153,14 +199,26 @@ export async function registerLoanOperation(
                 application.status !== 'approved' ||
                 equipment.status !== 'reserved'
             ) {
-                throw fail('El equipo no está pendiente de entrega.');
+                throw fail(
+                    'El equipo no está pendiente de entrega.'
+                );
             }
+
+            const deliveredAccessories =
+                validateDeliveryAccessories(
+                    accessories,
+                    equipment.accessories
+                );
 
             tx.update(applicationRef, {
                 status: 'delivered',
                 deliveredAt: serverTimestamp(),
                 deliveredBy: uid,
-                deliveryNotes: observation
+                deliveryNotes: observation,
+
+                deliveredAccessories,
+                deliveryAccessoryEquipmentId: equipmentId,
+                accessoriesConfirmedAt: serverTimestamp()
             });
 
             tx.update(equipmentRef, {
@@ -176,7 +234,8 @@ export async function registerLoanOperation(
                 recipientRole: 'student',
                 type: 'equipment_delivered',
                 title: 'Equipo entregado',
-                message: `La entrega de la computadora ${equipment.assetCode || equipmentId} fue registrada correctamente. Tu préstamo se encuentra activo.`,
+                message:
+                    `La entrega de la computadora ${assetCode} y sus accesorios fue registrada correctamente. Tu préstamo se encuentra activo.`,
                 referenceId: id,
                 referenceType: 'application',
                 route: '/app',
@@ -185,9 +244,11 @@ export async function registerLoanOperation(
 
             return {
                 id,
-                status: 'delivered'
+                status: 'delivered',
+                deliveredAccessories
             };
         }
+
 
         // REGISTRAR DEVOLUCIÓN
 
@@ -195,26 +256,91 @@ export async function registerLoanOperation(
             !hasActiveLoan(application) ||
             equipment.status !== 'loaned'
         ) {
-            throw fail('El equipo no tiene un préstamo activo.');
+            throw fail(
+                'El equipo no tiene un préstamo activo.'
+            );
         }
 
         if (
             application.pendingIncident ||
             application.incidentPending
         ) {
-            throw fail('El préstamo tiene una incidencia pendiente.');
+            throw fail(
+                'El préstamo tiene una incidencia pendiente.'
+            );
         }
 
-        const notice = makeReturnNotice(application, config);
+        // No comparar accesorios de equipos diferentes
+        // después de una sustitución técnica.
 
-        const lateReturn = notice?.phase === 'overdue';
+        const originalAccessories =
+            application.deliveryAccessoryEquipmentId === equipmentId
+                ? application.deliveredAccessories || null
+                : null;
 
-        const damaged = condition === 'damaged';
+        const accessoryResult =
+            compareReturnAccessories(
+                originalAccessories,
+                accessories
+            );
+
+        const missingAccessories =
+            accessoryResult.missing;
+
+        const missingNames =
+            accessoryResult.missingNames;
+
+        const hasMissing =
+            missingAccessories.length > 0;
+
+        if (
+            hasMissing &&
+            observation.length < 10
+        ) {
+            throw fail(
+                'Describe los accesorios faltantes en las observaciones.',
+                400
+            );
+        }
+
+        const notice = makeReturnNotice(
+            application,
+            config
+        );
+
+        const lateReturn =
+            notice?.phase === 'overdue';
+
+        const damaged =
+            condition === 'damaged';
 
         const maintenance =
-            damaged || !equipment.accessories?.charger;
+            damaged ||
+            hasMissing ||
+            !accessoryResult.returned.charger;
 
-        // Consultar destinatarios antes de escribir.
+        const reasons = [];
+
+        if (damaged) {
+            reasons.push('Equipo con daños.');
+        }
+
+        if (hasMissing) {
+            reasons.push(
+                `Accesorios faltantes: ${missingNames.join(', ')}.`
+            );
+        }
+
+        if (!accessoryResult.returned.charger) {
+            reasons.push('Equipo sin cargador.');
+        }
+
+        if (maintenance && observation) {
+            reasons.push(observation);
+        }
+
+
+        // CONSULTAR DESTINATARIOS ANTES DE ESCRIBIR
 
         const technicians = maintenance
             ? await getStaffRecipients(
@@ -225,18 +351,23 @@ export async function registerLoanOperation(
             )
             : [];
 
-        const administrators = lateReturn || maintenance
-            ? await getAdministratorRecipients(tx)
-            : [];
+        const administrators =
+            lateReturn || maintenance
+                ? await getAdministratorRecipients(tx)
+                : [];
 
-        const supervisors = lateReturn
-            ? await getStaffRecipients(
-                tx,
-                period,
-                campus,
-                'supervisors'
-            )
-            : [];
+        const supervisors =
+            lateReturn || hasMissing
+                ? await getStaffRecipients(
+                    tx,
+                    period,
+                    application.academicCampus,
+                    'supervisors'
+                )
+                : [];
+
+
+        // REGISTRAR HISTORIAL DE DEVOLUCIÓN
 
         tx.update(applicationRef, {
             status: 'returned',
@@ -245,31 +376,57 @@ export async function registerLoanOperation(
             actualReturnDate: dateCR(),
             returnCondition: condition,
             returnNotes: observation,
-            lateReturn: notice ? lateReturn : null
+            lateReturn: notice ? lateReturn : null,
+
+            returnedAccessories: accessoryResult.returned,
+            missingAccessories,
+            accessoryVerification: accessoryResult.verified,
+
+            accessoryReview: {
+                status: hasMissing
+                    ? 'pending_review'
+                    : accessoryResult.verified
+                        ? 'complete'
+                        : 'unverified',
+
+                missing: missingAccessories,
+                notes: observation,
+                registeredBy: uid,
+                registeredAt: serverTimestamp()
+            }
         });
 
+
+        // ACTUALIZAR INVENTARIO
+
         tx.update(equipmentRef, {
-            status: maintenance ? 'maintenance' : 'available',
+            status: maintenance
+                ? 'maintenance'
+                : 'available',
+
             condition,
             enabledForLoan: !maintenance,
             currentLoanId: null,
-            reason: damaged
-                ? observation
-                : maintenance
-                    ? 'Revisar cargador del equipo.'
-                    : '',
+            accessories: accessoryResult.returned,
+            reason: reasons.join(' '),
             updatedAt: serverTimestamp(),
             updatedBy: uid
         });
 
-        // Notificación al estudiante.
+
+        // NOTIFICAR AL ESTUDIANTE
 
         let studentMessage =
-            `La devolución de la computadora ${equipment.assetCode || equipmentId} fue registrada correctamente.`;
+            `La devolución de la computadora ${assetCode} fue registrada correctamente.`;
 
         if (lateReturn) {
             studentMessage +=
                 ' La devolución se realizó fuera del plazo establecido.';
+        }
+
+        if (hasMissing) {
+            studentMessage +=
+                ` Se registraron accesorios faltantes: ${missingNames.join(', ')}. El caso queda pendiente de revisión.`;
         }
 
         if (maintenance) {
@@ -291,7 +448,8 @@ export async function registerLoanOperation(
             eventKey: `equipment_returned:${id}`
         });
 
-        // Notificación de mantenimiento.
+
+        // NOTIFICACIONES DE MANTENIMIENTO
 
         if (maintenance) {
 
@@ -301,11 +459,13 @@ export async function registerLoanOperation(
                 {
                     type: 'equipment_maintenance',
                     title: 'Equipo pendiente de mantenimiento',
-                    message: `La computadora ${equipment.assetCode || equipmentId} fue devuelta y requiere revisión técnica.`,
+                    message:
+                        `La computadora ${assetCode} fue devuelta y requiere revisión técnica.`,
                     referenceId: equipmentId,
                     referenceType: 'equipment',
                     route: '/app',
-                    eventKey: `equipment_maintenance:${id}`
+                    eventKey:
+                        `equipment_maintenance:${id}`
                 }
             );
 
@@ -315,16 +475,41 @@ export async function registerLoanOperation(
                 {
                     type: 'equipment_maintenance',
                     title: 'Equipo enviado a mantenimiento',
-                    message: `La computadora ${equipment.assetCode || equipmentId} requiere mantenimiento después de su devolución.`,
+                    message:
+                        `La computadora ${assetCode} requiere mantenimiento después de su devolución.`,
                     referenceId: equipmentId,
                     referenceType: 'equipment',
                     route: '/app/inventory',
-                    eventKey: `equipment_maintenance_admin:${id}`
+                    eventKey:
+                        `equipment_maintenance_admin:${id}`
                 }
             );
         }
 
-        // Notificación de devolución atrasada.
+
+        // NOTIFICACIONES DE ACCESORIOS FALTANTES
+
+        if (hasMissing) {
+
+            notifyRecipientsInTransaction(
+                tx,
+                [...administrators, ...supervisors],
+                {
+                    type: 'missing_accessories',
+                    title: 'Accesorios faltantes en devolución',
+                    message:
+                        `${application.applicantName || 'Un estudiante'} devolvió el equipo ${assetCode} con los siguientes accesorios faltantes: ${missingNames.join(', ')}.`,
+                    referenceId: id,
+                    referenceType: 'application',
+                    route: `/app/review/${id}`,
+                    eventKey:
+                        `missing_accessories:${id}`
+                }
+            );
+        }
+
+
+        // NOTIFICACIONES DE DEVOLUCIÓN ATRASADA
 
         if (lateReturn) {
 
@@ -334,11 +519,13 @@ export async function registerLoanOperation(
                 {
                     type: 'late_return_registered',
                     title: 'Devolución fuera del plazo',
-                    message: `${application.applicantName || 'Un estudiante'} devolvió la computadora ${equipment.assetCode || equipmentId} después del plazo establecido.`,
+                    message:
+                        `${application.applicantName || 'Un estudiante'} devolvió la computadora ${assetCode} después del plazo establecido.`,
                     referenceId: id,
                     referenceType: 'application',
                     route: `/app/review/${id}`,
-                    eventKey: `late_return_registered:${id}`
+                    eventKey:
+                        `late_return_registered:${id}`
                 }
             );
         }
@@ -349,7 +536,11 @@ export async function registerLoanOperation(
             equipmentStatus: maintenance
                 ? 'maintenance'
                 : 'available',
-            lateReturn: notice ? lateReturn : null
+
+            lateReturn: notice ? lateReturn : null,
+            missingAccessories,
+            missingAccessoryNames: missingNames,
+            accessoryVerification: accessoryResult.verified
         };
     });
 }

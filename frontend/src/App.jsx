@@ -16,6 +16,8 @@ import StaffWork from './views/StaffWork';
 import Users from './views/Users';
 import ScrollToTop from './components/ScrollToTop';
 import Notifications from './views/Notifications';
+import Obligations from './views/Obligations';
+import Maintenance from './views/Maintenance';
 
 function CreateProfile() {
   const { user, profile, profileError, loading } = useAuth();
@@ -104,6 +106,33 @@ function Application() {
           <Route index element={<Dashboard />} />
 
           <Route path="profile" element={<Profile />} />
+
+          <Route
+    path="obligations"
+    element={
+        <RoleOnly roles={['administrator']}>
+            <Obligations />
+        </RoleOnly>
+    }
+/>
+
+<Route
+    path="obligations"
+    element={
+        <RoleOnly roles={['administrator']}>
+            <Obligations />
+        </RoleOnly>
+    }
+/>
+
+<Route
+    path="maintenance"
+    element={
+        <RoleOnly roles={['technician']}>
+            <Maintenance />
+        </RoleOnly>
+    }
+/>
 
           <Route
               path="notifications"

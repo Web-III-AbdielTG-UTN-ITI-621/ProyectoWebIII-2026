@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../controllers/useNotifications';
 import '../components/notifications.css';
+import PushNotificationSettings from '../components/PushNotificationSettings';
 
 export default function Notifications() {
 
@@ -85,6 +86,8 @@ export default function Notifications() {
                 </button>
 
             </header>
+
+            <PushNotificationSettings />
 
             <div className="notifications-filters">
 

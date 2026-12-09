@@ -1,527 +1,1038 @@
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { usePeriod, signature } from '../controllers/usePeriod';
 import { useAuth } from '../controllers/useAuth';
 import { campusLabel } from '../models/campusCatalog';
+
 import {
-  windowLabel,
-  staffEvent,
-  termLabel
+    windowLabel,
+    staffEvent,
+    termLabel
 } from '../models/periodPresentation';
+
 import {
-  availableTerms,
-  filterHistory,
-  recordTerm
+    filterHistory,
+    recordTerm
 } from '../models/workHistory';
+
 import ScheduleHours from '../components/ScheduleHours';
 
 import '../styles/periods.css';
+import '../styles/loan-accessories.css';
 
 const labels = {
-  delivery: 'Entrega',
-  returns: 'Devolución'
+    delivery: 'Entrega',
+    returns: 'Devolución'
 };
 
-export default function StaffWork({ standalone = false }) {
-  const { profile, user } = useAuth();
+const accessoryNames = {
+    charger: 'Cargador',
+    case: 'Estuche',
+    mouse: 'Mouse'
+};
 
-  const [term, setTerm] = useState('all');
-  const [scope, setScope] = useState('pending');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [condition, setCondition] = useState('');
-  const [notes, setNotes] = useState('');
-  const [refresh, setRefresh] = useState(0);
+const accessoryKeys = Object.keys(accessoryNames);
 
-  const { data: live } = usePeriod();
-  const liveKey = signature(live);
+const emptyAccessories = () => ({
+    charger: '',
+    case: '',
+    mouse: ''
+});
 
-  useEffect(() => {
-    if (
-      !user?.uid ||
-      !['supervisor', 'delivery', 'technician'].includes(profile?.role)
-    ) {
-      return;
+export default function StaffWork({
+    standalone = false
+}) {
+
+    const { profile, user } = useAuth();
+
+    const [term, setTerm] = useState('all');
+    const [scope, setScope] = useState('pending');
+    const [data, setData] = useState(null);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [selected, setSelected] = useState(null);
+    const [condition, setCondition] = useState('');
+    const [notes, setNotes] = useState('');
+    const [refresh, setRefresh] = useState(0);
+
+    const [accessories, setAccessories] =
+        useState(emptyAccessories);
+
+    const { data: live } = usePeriod();
+    const liveKey = signature(live);
+
+    useEffect(() => {
+
+        if (
+            !user?.uid ||
+            !['supervisor', 'delivery', 'technician']
+                .includes(profile?.role)
+        ) {
+            return;
+        }
+
+        let active = true;
+        let version = 0;
+        let timer;
+
+        async function load() {
+
+            clearTimeout(timer);
+
+            const n = ++version;
+            let delay = 15000;
+
+            try {
+
+                const result = await api(
+                    '/periods/staff' +
+                    (standalone ? '' : '?operations=0')
+                );
+
+                if (active && n === version) {
+
+                    setData(result);
+                    setError('');
+
+                    if (
+                        result.nextBoundary &&
+                        result.serverNow
+                    ) {
+
+                        delay = Math.max(
+                            100,
+                            Math.min(
+                                delay,
+                                result.nextBoundary -
+                                result.serverNow + 100
+                            )
+                        );
+                    }
+                }
+
+            } catch (e) {
+
+                if (active && n === version) {
+                    setError(e.message);
+                }
+
+            } finally {
+
+                if (active && n === version) {
+                    timer = setTimeout(load, delay);
+                }
+            }
+        }
+
+        load();
+
+        window.addEventListener('focus', load);
+
+        return () => {
+            active = false;
+            clearTimeout(timer);
+            window.removeEventListener('focus', load);
+        };
+
+    }, [
+        profile?.role,
+        user?.uid,
+        standalone,
+        liveKey,
+        refresh
+    ]);
+
+
+    function selectOperation(row) {
+
+        setSelected(row);
+        setCondition('');
+        setNotes('');
+        setMessage('');
+        setError('');
+        setAccessories(emptyAccessories());
     }
 
-    let active = true;
-    let version = 0;
-    let timer;
 
-    async function load() {
-      clearTimeout(timer);
+    const expectedAccessories =
+        selected?.field === 'delivery'
+            ? selected.expectedAccessories
+            : selected?.deliveredAccessories;
 
-      const n = ++version;
-      let delay = 15000;
+    const missing = selected?.field === 'returns'
+        && expectedAccessories
 
-      try {
-        const result = await api(
-          '/periods/staff' + (standalone ? '' : '?operations=0')
+        ? accessoryKeys.filter(key =>
+            expectedAccessories[key] === true &&
+            accessories[key] === 'no'
+        )
+
+        : [];
+
+
+    async function registerOperation(event) {
+
+        event.preventDefault();
+
+        if (!selected || busy) return;
+
+        setError('');
+        setMessage('');
+
+        if (
+            selected.field === 'returns' &&
+            !condition
+        ) {
+            setError(
+                'Selecciona la condición del equipo.'
+            );
+            return;
+        }
+
+        if (
+            condition === 'damaged' &&
+            notes.trim().length < 10
+        ) {
+            setError(
+                'Describe los daños encontrados.'
+            );
+            return;
+        }
+
+        if (
+            accessoryKeys.some(
+                key => !['yes', 'no']
+                    .includes(accessories[key])
+            )
+        ) {
+            setError(
+                'Confirma el estado de todos los accesorios.'
+            );
+            return;
+        }
+
+        if (selected.field === 'delivery') {
+
+            if (accessories.charger !== 'yes') {
+                setError(
+                    'No se puede entregar un equipo sin cargador.'
+                );
+                return;
+            }
+
+            if (!expectedAccessories) {
+                setError(
+                    'No se pudieron comprobar los accesorios del inventario.'
+                );
+                return;
+            }
+
+            const mismatch = accessoryKeys.some(
+                key =>
+                    (accessories[key] === 'yes') !==
+                    (expectedAccessories[key] === true)
+            );
+
+            if (mismatch) {
+                setError(
+                    'Los accesorios confirmados no coinciden con el inventario.'
+                );
+                return;
+            }
+        }
+
+        if (
+            missing.length &&
+            notes.trim().length < 10
+        ) {
+            setError(
+                'Describe los accesorios faltantes.'
+            );
+            return;
+        }
+
+        const confirmed = window.confirm(
+            selected.field === 'delivery'
+                ? '¿Confirmas que entregaste el equipo y los accesorios indicados?'
+                : '¿Confirmas que recibiste el equipo y los accesorios indicados?'
         );
 
-        if (active && n === version) {
-          setData(result);
-          setError('');
+        if (!confirmed) return;
 
-          if (result.nextBoundary && result.serverNow) {
-            delay = Math.max(
-              100,
-              Math.min(
-                delay,
-                result.nextBoundary - result.serverNow + 100
-              )
+        setBusy(true);
+
+        try {
+
+            const result = await api(
+                `/applications/${encodeURIComponent(selected.id)}/operation`,
+                {
+                    method: 'PATCH',
+
+                    body: JSON.stringify({
+                        operation: selected.field,
+                        condition,
+                        notes,
+
+                        accessories: Object.fromEntries(
+                            accessoryKeys.map(key => [
+                                key,
+                                accessories[key] === 'yes'
+                            ])
+                        )
+                    })
+                }
             );
-          }
+
+            if (selected.field === 'delivery') {
+
+                setMessage(
+                    'Entrega y accesorios registrados correctamente.'
+                );
+
+            } else {
+
+                let text =
+                    'Devolución registrada correctamente.';
+
+                if (result.lateReturn === true) {
+                    text +=
+                        ' La devolución se realizó fuera del plazo.';
+                }
+
+                if (result.missingAccessoryNames?.length) {
+
+                    text +=
+                        ` Accesorios faltantes: ${result.missingAccessoryNames.join(', ')}.`;
+
+                    text +=
+                        ' Se registró un caso pendiente de revisión.';
+                }
+
+                if (
+                    result.accessoryVerification === false
+                ) {
+                    text +=
+                        ' No existe un registro verificable de los accesorios entregados originalmente.';
+                }
+
+                if (
+                    result.equipmentStatus === 'maintenance'
+                ) {
+                    text +=
+                        ' El equipo pasó a mantenimiento.';
+                }
+
+                if (
+                    result.equipmentStatus === 'available'
+                ) {
+                    text +=
+                        ' El equipo está disponible nuevamente.';
+                }
+
+                setMessage(text);
+            }
+
+            setSelected(null);
+            setNotes('');
+            setCondition('');
+            setAccessories(emptyAccessories());
+
+            setRefresh(value => value + 1);
+
+        } catch (e) {
+
+            setError(e.message);
+
+        } finally {
+
+            setBusy(false);
         }
-      } catch (e) {
-        if (active && n === version) {
-          setError(e.message);
-        }
-      } finally {
-        if (active && n === version) {
-          timer = setTimeout(load, delay);
-        }
-      }
     }
 
-    load();
-    window.addEventListener('focus', load);
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      window.removeEventListener('focus', load);
-    };
+    const operations =
+        data?.operations || data?.tasks || [];
 
-  }, [
-    profile?.role,
-    user?.uid,
-    standalone,
-    liveKey,
-    refresh
-  ]);
-
-  function selectOperation(row) {
-    setSelected(row);
-    setCondition('');
-    setNotes('');
-    setMessage('');
-    setError('');
-  }
-
-  async function registerOperation(event) {
-    event.preventDefault();
-
-    if (!selected || busy) return;
-
-    setError('');
-    setMessage('');
-
-    if (selected.field === 'returns' && !condition) {
-      setError('Selecciona la condición del equipo.');
-      return;
-    }
-
-    if (condition === 'damaged' && notes.trim().length < 10) {
-      setError('Describe los daños encontrados.');
-      return;
-    }
-
-    const confirmed = window.confirm(
-      selected.field === 'delivery'
-        ? '¿Confirmas que entregaste el equipo al estudiante?'
-        : '¿Confirmas que recibiste el equipo del estudiante?'
+    const terms = [
+        ...new Set(
+            operations.map(recordTerm).filter(Boolean)
+        )
+    ].sort((a, b) =>
+        String(b).localeCompare(String(a))
     );
 
-    if (!confirmed) return;
+    const tasks = filterHistory(
+        operations,
+        term,
+        scope,
+        a => a.completed
+            ? 'completed'
+            : 'pending'
+    );
 
-    setBusy(true);
+    const event = data && staffEvent(
+        data.assignments || [],
+        data.currentId,
+        profile?.role
+    );
 
-    try {
-      const result = await api(
-        `/applications/${encodeURIComponent(selected.id)}/operation`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            operation: selected.field,
-            condition,
-            notes
-          })
-        }
-      );
 
-      if (selected.field === 'delivery') {
-        setMessage('Entrega registrada correctamente.');
-      } else {
-        let text = 'Devolución registrada correctamente.';
+    if (standalone) {
 
-        if (result.lateReturn === true) {
-          text += ' La devolución se realizó fuera del plazo.';
-        }
+        return (
 
-        if (result.equipmentStatus === 'maintenance') {
-          text += ' El equipo pasó a mantenimiento.';
-        }
+            <section className="dashboard-content staff-history">
 
-        if (result.equipmentStatus === 'available') {
-          text += ' El equipo está disponible nuevamente.';
-        }
+                <h1>Entregas y devoluciones</h1>
 
-        setMessage(text);
-      }
+                <p className="secondary-text">
+                    Consulta y registra las operaciones
+                    de tu sede de trabajo.
+                </p>
 
-      setSelected(null);
-      setNotes('');
-      setCondition('');
-      setRefresh(value => value + 1);
+                <div className="staff-history-filters">
 
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+                    <label>
 
-  const operations = data?.operations || data?.tasks || [];
+                        Cuatrimestre
 
-  const tasks = filterHistory(
-    operations,
-    term,
-    scope,
-    a => a.completed ? 'completed' : 'pending'
-  );
+                        <select
+                            value={term}
+                            onChange={e =>
+                                setTerm(e.target.value)
+                            }
+                        >
 
-  const event = data && staffEvent(
-    data.assignments || [],
-    data.currentId,
-    profile?.role
-  );
+                            <option value="all">
+                                Todos
+                            </option>
 
-  if (standalone) {
-    return (
-      <section className="dashboard-content staff-history">
+                            {terms.map(value => (
 
-        <h1>Entregas y devoluciones</h1>
+                                <option
+                                    key={value}
+                                    value={value}
+                                >
+                                    {termLabel(value)}
+                                </option>
 
-        <p className="secondary-text">
-          Consulta y registra las operaciones de tu sede de trabajo.
-        </p>
+                            ))}
 
-        <div className="staff-history-filters">
+                            {operations.some(
+                                row => !recordTerm(row)
+                            ) && (
+                                <option value="unknown">
+                                    Sin cuatrimestre
+                                </option>
+                            )}
 
-          <label>
-            Cuatrimestre
+                        </select>
 
-            <select
-              value={term}
-              onChange={e => setTerm(e.target.value)}
-            >
-              <option value="all">
-                Todos los cuatrimestres
-              </option>
+                    </label>
 
-              {availableTerms(operations).map(t => (
-                <option value={t} key={t}>
-                  {termLabel(t)}
-                </option>
-              ))}
+                    <label>
 
-              {operations.some(a => !recordTerm(a)) && (
-                <option value="unknown">
-                  Sin cuatrimestre registrado
-                </option>
-              )}
-            </select>
-          </label>
+                        Estado
 
-          <label>
-            Estado
+                        <select
+                            value={scope}
+                            onChange={e =>
+                                setScope(e.target.value)
+                            }
+                        >
 
-            <select
-              value={scope}
-              onChange={e => setScope(e.target.value)}
-            >
-              <option value="pending">Pendientes</option>
-              <option value="completed">Registradas</option>
-              <option value="all">Todas</option>
-            </select>
-          </label>
+                            <option value="all">
+                                Todas
+                            </option>
 
-        </div>
+                            <option value="pending">
+                                Pendientes
+                            </option>
 
-        {error && (
-          <p role="alert" className="admin-error">
-            {error}
-          </p>
-        )}
+                            <option value="completed">
+                                Registradas
+                            </option>
 
-        {message && (
-          <p role="status" className="operation-success">
-            {message}
-          </p>
-        )}
+                        </select>
 
-        {!data && !error && (
-          <p className="note">
-            Consultando operaciones...
-          </p>
-        )}
+                    </label>
 
-        {data && (
-          !tasks.length ? (
-            <p className="secondary-text">
-              No hay operaciones para esta selección.
-            </p>
-          ) : (
-            <div className="admin-table-wrap">
+                </div>
 
-              <table className="admin-table">
+                {error && (
+                    <p className="error" role="alert">
+                        {error}
+                    </p>
+                )}
 
-                <thead>
-                  <tr>
-                    <th>Estudiante</th>
-                    <th>Activo</th>
-                    <th>Cuatrimestre</th>
-                    <th>Sede</th>
-                    <th>Operación</th>
-                    <th>Estado</th>
-                    <th>Acción</th>
-                  </tr>
-                </thead>
+                {message && (
+                    <p className="note" role="status">
+                        {message}
+                    </p>
+                )}
 
-                <tbody>
-                  {tasks.map(row => (
-                    <tr key={row.id + ':' + row.field}>
+                {!data && !error && (
+                    <p className="note">
+                        Consultando operaciones...
+                    </p>
+                )}
 
-                      <td>{row.studentName}</td>
+                {data && (
 
-                      <td>
-                        {row.assetCode || 'Por confirmar'}
-                      </td>
+                    tasks.length === 0 ? (
 
-                      <td>
-                        {termLabel(recordTerm(row))}
-                      </td>
+                        <p className="note">
+                            No hay operaciones para
+                            los filtros seleccionados.
+                        </p>
 
-                      <td>
-                        {campusLabel(row.campus)}
-                      </td>
+                    ) : (
 
-                      <td>{labels[row.field]}</td>
+                        <div className="table-responsive">
 
-                      <td>
-                        <span className={
-                          row.completed
-                            ? 'operation-completed'
-                            : 'operation-pending'
-                        }>
-                          {row.completed
-                            ? 'Registrada'
-                            : 'Pendiente'}
-                        </span>
-                      </td>
+                            <table className="staff-history-table">
 
-                      <td>
-                        {!row.completed &&
-                          profile?.role === 'delivery' && (
-                            <button
-                              type="button"
-                              className="operation-button"
-                              disabled={busy}
-                              onClick={() => selectOperation(row)}
-                            >
-                              {row.field === 'delivery'
+                                <thead>
+
+                                    <tr>
+
+                                        <th>Estudiante</th>
+                                        <th>Activo</th>
+                                        <th>Cuatrimestre</th>
+                                        <th>Sede</th>
+                                        <th>Operación</th>
+                                        <th>Estado</th>
+                                        <th>Accesorios</th>
+                                        <th>Acción</th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {tasks.map(row => (
+
+                                        <tr key={
+                                            row.id + ':' + row.field
+                                        }>
+
+                                            <td>
+                                                {row.studentName}
+                                            </td>
+
+                                            <td>
+                                                {row.assetCode ||
+                                                    'Por confirmar'}
+                                            </td>
+
+                                            <td>
+                                                {termLabel(
+                                                    recordTerm(row)
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                {campusLabel(row.campus)}
+                                            </td>
+
+                                            <td>
+                                                {labels[row.field]}
+                                            </td>
+
+                                            <td>
+
+                                                <span className={
+                                                    row.completed
+                                                        ? 'operation-completed'
+                                                        : 'operation-pending'
+                                                }>
+
+                                                    {row.completed
+                                                        ? 'Registrada'
+                                                        : 'Pendiente'}
+
+                                                </span>
+
+                                                {row.field === 'returns' &&
+                                                    row.completed &&
+                                                    row.lateReturn === true && (
+
+                                                        <small className="accessory-warning">
+                                                            Fuera del plazo
+                                                        </small>
+                                                    )}
+
+                                            </td>
+
+                                            <td>
+
+                                                {!row.completed
+                                                    ? 'Por confirmar'
+
+                                                    : row.field === 'delivery'
+
+                                                        ? row.deliveredAccessories
+                                                            ? 'Registrados'
+                                                            : 'Sin registro'
+
+                                                        : row.missingAccessories?.length
+
+                                                            ? (
+                                                                <small className="accessory-warning">
+                                                                    Faltantes: {
+                                                                        row.missingAccessories
+                                                                            .map(key =>
+                                                                                accessoryNames[key] || key
+                                                                            )
+                                                                            .join(', ')
+                                                                    }
+                                                                </small>
+                                                            )
+
+                                                            : row.accessoryVerification === true
+                                                                ? 'Completos'
+                                                                : 'Sin comparación verificable'
+                                                }
+
+                                            </td>
+
+                                            <td>
+
+                                                {!row.completed &&
+                                                    profile?.role === 'delivery' && (
+
+                                                        <button
+                                                            type="button"
+                                                            className="operation-button"
+                                                            disabled={busy}
+                                                            onClick={() =>
+                                                                selectOperation(row)
+                                                            }
+                                                        >
+
+                                                            {row.field === 'delivery'
+                                                                ? 'Registrar entrega'
+                                                                : 'Registrar devolución'}
+
+                                                        </button>
+                                                    )}
+
+                                                {row.completed && '—'}
+
+                                            </td>
+
+                                        </tr>
+
+                                    ))}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    )
+
+                )}
+
+
+                {selected && (
+
+                    <form
+                        className="operation-form"
+                        onSubmit={registerOperation}
+                    >
+
+                        <h2>
+
+                            {selected.field === 'delivery'
                                 ? 'Registrar entrega'
                                 : 'Registrar devolución'}
+
+                        </h2>
+
+                        <p>
+                            <strong>Estudiante:</strong>
+                            {' '}{selected.studentName}
+                        </p>
+
+                        <p>
+                            <strong>Equipo:</strong>
+                            {' '}{selected.assetCode}
+                        </p>
+
+                        <p>
+                            <strong>Sede:</strong>
+                            {' '}{campusLabel(selected.campus)}
+                        </p>
+
+
+                        {selected.field === 'returns' && (
+
+                            <>
+
+                                <label htmlFor="return-condition">
+                                    Condición del equipo
+                                </label>
+
+                                <select
+                                    id="return-condition"
+                                    required
+                                    value={condition}
+                                    disabled={busy}
+                                    onChange={e =>
+                                        setCondition(e.target.value)
+                                    }
+                                >
+
+                                    <option value="">
+                                        Selecciona una condición
+                                    </option>
+
+                                    <option value="excellent">
+                                        Óptima
+                                    </option>
+
+                                    <option value="good">
+                                        Buena
+                                    </option>
+
+                                    <option value="fair">
+                                        Regular
+                                    </option>
+
+                                    <option value="damaged">
+                                        Con daños
+                                    </option>
+
+                                </select>
+
+                                {condition === 'damaged' && (
+
+                                    <p className="operation-warning">
+
+                                        El equipo será enviado
+                                        a mantenimiento.
+                                        Describe los daños encontrados.
+
+                                    </p>
+
+                                )}
+
+                            </>
+
+                        )}
+
+
+                        <fieldset className="accessory-control">
+
+                            <legend>
+                                Control de accesorios
+                            </legend>
+
+                            <p className="secondary-text">
+
+                                Confirma físicamente los accesorios
+                                {selected.field === 'delivery'
+                                    ? ' entregados.'
+                                    : ' recibidos.'}
+
+                            </p>
+
+                            {!expectedAccessories && (
+
+                                <p className="operation-warning">
+
+                                    {selected.field === 'returns'
+                                        ? 'Este préstamo no tiene un registro verificable de accesorios entregados. Se registrará lo recibido sin atribuir automáticamente faltantes al estudiante.'
+                                        : 'No fue posible consultar los accesorios registrados en el inventario.'}
+
+                                </p>
+
+                            )}
+
+                            <div className="table-responsive">
+
+                                <table className="accessory-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th>Accesorio</th>
+
+                                            <th>
+
+                                                {selected.field === 'delivery'
+                                                    ? 'Inventario'
+                                                    : 'Entregado'}
+
+                                            </th>
+
+                                            <th>
+
+                                                {selected.field === 'delivery'
+                                                    ? 'Confirmar entrega'
+                                                    : 'Confirmar devolución'}
+
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                        {accessoryKeys.map(key => (
+
+                                            <tr key={key}>
+
+                                                <td>
+                                                    {accessoryNames[key]}
+                                                </td>
+
+                                                <td>
+
+                                                    {!expectedAccessories
+                                                        ? 'Sin registro'
+
+                                                        : expectedAccessories[key]
+                                                            ? 'Sí'
+                                                            : 'No'}
+
+                                                </td>
+
+                                                <td>
+
+                                                    <select
+                                                        aria-label={accessoryNames[key]}
+                                                        required
+                                                        disabled={busy}
+                                                        value={accessories[key]}
+                                                        onChange={e =>
+                                                            setAccessories(current => ({
+                                                                ...current,
+                                                                [key]: e.target.value
+                                                            }))
+                                                        }
+                                                    >
+
+                                                        <option value="">
+                                                            Confirmar
+                                                        </option>
+
+                                                        <option value="yes">
+                                                            Sí
+                                                        </option>
+
+                                                        <option value="no">
+                                                            No
+                                                        </option>
+
+                                                    </select>
+
+                                                </td>
+
+                                            </tr>
+
+                                        ))}
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                            {missing.length > 0 && (
+
+                                <p className="operation-warning">
+
+                                    Accesorios faltantes: {
+                                        missing
+                                            .map(key => accessoryNames[key])
+                                            .join(', ')
+                                    }.
+
+                                    El equipo quedará en mantenimiento
+                                    y se notificará al personal responsable.
+
+                                </p>
+
+                            )}
+
+                            {accessories.charger === 'no' && (
+
+                                <p className="operation-warning">
+
+                                    {selected.field === 'delivery'
+                                        ? 'El cargador es obligatorio para entregar el equipo.'
+                                        : 'El equipo sin cargador quedará en mantenimiento.'}
+
+                                </p>
+
+                            )}
+
+                        </fieldset>
+
+
+                        <label htmlFor="operation-notes">
+                            Observaciones
+                        </label>
+
+                        <textarea
+                            id="operation-notes"
+                            rows={4}
+                            maxLength={500}
+                            value={notes}
+                            disabled={busy}
+                            required={
+                                condition === 'damaged' ||
+                                missing.length > 0
+                            }
+                            onChange={e =>
+                                setNotes(e.target.value)
+                            }
+                            placeholder="Escribe las observaciones correspondientes..."
+                        />
+
+                        <div className="operation-actions">
+
+                            <button
+                                type="button"
+                                className="operation-cancel"
+                                disabled={busy}
+                                onClick={() =>
+                                    setSelected(null)
+                                }
+                            >
+                                Cancelar
                             </button>
-                          )}
 
-                        {row.completed && '—'}
-                      </td>
+                            <button
+                                type="submit"
+                                className="operation-button"
+                                disabled={busy}
+                            >
 
-                    </tr>
-                  ))}
-                </tbody>
+                                {busy
+                                    ? 'Registrando...'
+                                    : 'Confirmar operación'}
 
-              </table>
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                )}
+
+            </section>
+        );
+    }
+
+
+    if (error) {
+
+        return (
+            <p role="alert" className="note">
+                No se pudieron consultar tus asignaciones.
+            </p>
+        );
+    }
+
+    if (!event) return null;
+
+    const a = event.assignment;
+
+    return (
+
+        <aside
+            className="staff-event-notice"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+
+            <div className="staff-event-head">
+
+                <div>
+
+                    <h2>{event.title}</h2>
+
+                    <p className="secondary-text">
+                        {campusLabel(a.campus)}
+                    </p>
+
+                </div>
+
+                {!event.final && (
+
+                    <span className={
+                        `staff-event-state ${event.active ? 'is-active' : ''}`
+                    }>
+
+                        {event.active
+                            ? 'En curso'
+                            : 'Finalizada'}
+
+                    </span>
+
+                )}
 
             </div>
-          )
-        )}
 
-        {selected && (
+            {event.active ? (
 
-          <form
-            className="operation-form"
-            onSubmit={registerOperation}
-          >
+                <>
 
-            <h2>
-              {selected.field === 'delivery'
-                ? 'Registrar entrega'
-                : 'Registrar devolución'}
-            </h2>
+                    <p className="staff-event-date">
+                        {windowLabel(a.window)}
+                    </p>
 
-            <p>
-              <strong>Estudiante:</strong> {selected.studentName}
-            </p>
+                    {a.schedule && (
 
-            <p>
-              <strong>Equipo:</strong> {selected.assetCode}
-            </p>
+                        <ScheduleHours
+                            title="Horario de atención"
+                            schedule={a.schedule}
+                            showRange={false}
+                        />
 
-            <p>
-              <strong>Sede:</strong> {campusLabel(selected.campus)}
-            </p>
+                    )}
 
-            {selected.field === 'returns' && (
-              <>
-                <label htmlFor="return-condition">
-                  Condición del equipo
-                </label>
+                </>
 
-                <select
-                  id="return-condition"
-                  required
-                  value={condition}
-                  disabled={busy}
-                  onChange={e => setCondition(e.target.value)}
-                >
-                  <option value="">Selecciona una condición</option>
-                  <option value="excellent">Óptima</option>
-                  <option value="good">Buena</option>
-                  <option value="fair">Regular</option>
-                  <option value="damaged">Con daños</option>
-                </select>
+            ) : (
 
-                {condition === 'damaged' && (
-                  <p className="operation-warning">
-                    El equipo será enviado a mantenimiento.
-                    Describe los daños encontrados.
-                  </p>
-                )}
-              </>
+                <p className="secondary-text">
+                    Puedes continuar atendiendo
+                    los trámites pendientes.
+                </p>
+
             )}
 
-            <label htmlFor="operation-notes">
-              Observaciones
-            </label>
+            <Link
+                className="simple-link"
+                to={
+                    profile?.role === 'supervisor'
+                        ? '/app/applications'
+                        : profile?.role === 'technician'
+                            ? '/app/support'
+                            : '/app/deliveries'
+                }
+            >
 
-            <textarea
-              id="operation-notes"
-              rows={4}
-              maxLength={500}
-              value={notes}
-              disabled={busy}
-              onChange={e => setNotes(e.target.value)}
-              placeholder="Escribe las observaciones correspondientes..."
-            />
+                {profile?.role === 'supervisor'
+                    ? 'Ver solicitudes'
+                    : profile?.role === 'technician'
+                        ? 'Ayuda y soporte'
+                        : 'Ver operaciones'}
 
-            <div className="operation-actions">
+            </Link>
 
-              <button
-                type="button"
-                className="operation-cancel"
-                disabled={busy}
-                onClick={() => setSelected(null)}
-              >
-                Cancelar
-              </button>
+        </aside>
 
-              <button
-                type="submit"
-                className="operation-button"
-                disabled={busy}
-              >
-                {busy ? 'Registrando...' : 'Confirmar operación'}
-              </button>
-
-            </div>
-
-          </form>
-
-        )}
-
-      </section>
     );
-  }
-
-  if (error) {
-    return (
-      <p role="alert" className="note">
-        No se pudieron consultar tus asignaciones.
-      </p>
-    );
-  }
-
-  if (!event) return null;
-
-  const a = event.assignment;
-
-  return (
-    <aside
-      className="staff-event-notice"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-
-      <div className="staff-event-head">
-
-        <div>
-          <h2>{event.title}</h2>
-
-          <p className="secondary-text">
-            {campusLabel(a.campus)}
-          </p>
-        </div>
-
-        {!event.final && (
-          <span className={
-            `staff-event-state ${event.active ? 'is-active' : ''}`
-          }>
-            {event.active ? 'En curso' : 'Finalizada'}
-          </span>
-        )}
-
-      </div>
-
-      {event.active ? (
-        <>
-          <p className="staff-event-date">
-            {windowLabel(a.window)}
-          </p>
-
-          {a.schedule && (
-            <ScheduleHours
-              title="Horario de atención"
-              schedule={a.schedule}
-              showRange={false}
-            />
-          )}
-        </>
-      ) : (
-        <p className="secondary-text">
-          Puedes continuar atendiendo los trámites pendientes.
-        </p>
-      )}
-
-      <Link
-        className="simple-link"
-        to={
-          profile?.role === 'supervisor'
-            ? '/app/applications'
-            : '/app/deliveries'
-        }
-      >
-        {profile?.role === 'supervisor'
-          ? 'Ver solicitudes'
-          : 'Ver operaciones'}
-      </Link>
-
-    </aside>
-  );
 }

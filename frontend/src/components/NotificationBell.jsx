@@ -12,8 +12,23 @@ export default function NotificationBell() {
             to="/app/notifications"
             className="notification-bell"
             aria-label={`Notificaciones: ${unreadCount} sin leer`}
+            title="Notificaciones"
         >
-            <span>Notificaciones</span>
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                <path d="M10 21a2 2 0 0 0 4 0" />
+            </svg>
 
             {unreadCount > 0 && (
                 <span className="notification-counter">
