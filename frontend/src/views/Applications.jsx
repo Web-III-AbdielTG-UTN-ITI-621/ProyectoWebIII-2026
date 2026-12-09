@@ -62,11 +62,23 @@ async function report(){
  {loading&&<p className="note">Consultando solicitudes…</p>}{error&&<p role="alert" className="error">{error}</p>}
  {!loading&&!error&&(!rows.length?<p className="secondary-text">No hay solicitudes para esta selección.</p>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Estudiante</th><th>Condición de beca</th><th>Cuatrimestre</th><th>Sede</th><th>Estado</th><th></th></tr></thead><tbody>{rows.map(a=><tr key={a.id}><td>{a.applicantName||'Estudiante'}<small>{timestamp(a)}</small></td>
 <td>
-  {!a.scholarshipType
-    ? 'Sin registrar'
-    : a.scholarshipType === 'nonScholarship'
-      ? 'Sin beca'
-      : 'Becado - Prioridad'}
-</td><td>{recordTerm(a)?termLabel(recordTerm(a)):'Sin registrar'}</td><td>{campusLabel(a.academicCampus)}</td><td>{applicationStatus(a.status)}</td><td><Link className="simple-link" to={`/app/review/${encodeURIComponent(a.id)}`}>{recordState(a)==='pending'?'Revisar':'Ver'}</Link></td></tr>)}</tbody></table></div>)}
+  {!a.scholarshipType ? (
+    <span className="application-badge badge-neutral">
+      Sin registrar
+    </span>
+  ) : a.scholarshipType === 'nonScholarship' ? (
+    <span className="application-badge badge-neutral">
+      Sin beca
+    </span>
+  ) : (
+    <span className="application-badge badge-priority">
+      Becado · Prioridad
+    </span>
+  )}
+</td><td>{recordTerm(a)?termLabel(recordTerm(a)):'Sin registrar'}</td><td>{campusLabel(a.academicCampus)}</td><td>
+  <span className={`application-badge status-${a.status}`}>
+    {applicationStatus(a.status)}
+  </span>
+</td><td><Link className="application-review-button" to={`/app/review/${encodeURIComponent(a.id)}`}>{recordState(a)==='pending'?'Revisar':'Ver'}</Link></td></tr>)}</tbody></table></div>)}
  </section>;
 }

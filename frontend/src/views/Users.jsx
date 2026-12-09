@@ -83,7 +83,72 @@ export default function Users(){
   </p>
 )}
     <div className="admin-filters"><input aria-label="Buscar usuario" placeholder="Buscar por nombre o correo…" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filtrar rol" value={role} onChange={e=>setRole(e.target.value)}><option value="all">Todos los roles</option>{Object.entries(roleLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Filtrar acceso" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Todos los estados</option><option value="active">Activo</option><option value="inactive">Inactivo</option><option value="pending">Pendiente</option><option value="unverified">Correo sin verificar</option></select></div>
-    {loading?<p className="note">Cargando usuarios…</p>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Usuario</th><th>Rol</th><th>Acceso</th><th><span className="admin-sr-only">Acción</span></th></tr></thead><tbody>{visible.map(r=><tr key={r.uid}><td><strong className="admin-user-name">{r.name}</strong><small className="admin-user-email">{r.email||'Sin correo registrado'}{r.uid===user?.uid?' · Tu cuenta':''}</small></td><td>{r.profileExists?roleLabels[r.role]||'Sin rol':'Estudiante'}</td><td><span className={access(r)==='active'?'positive':'attention'}>{accessLabel(r)}</span></td><td><div className="admin-user-actions"><button type="button" className="admin-text-action" onClick={()=>open(r)}>Ver</button></div></td></tr>)}</tbody></table>{!visible.length&&<p className="admin-empty">No se encontraron usuarios.</p>}</div>}
+    {loading ? (
+  <p className="note">Cargando usuarios...</p>
+) : (
+  <div className="admin-table-wrap">
+    <table className="admin-table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Acceso</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {visible.map(r => (
+          <tr key={r.uid}>
+
+            <td>
+              <strong className="admin-user-name">
+                {r.name}
+              </strong>
+              <small className="admin-user-email">
+                {r.email || 'Sin correo registrado'}
+                {r.uid === user?.uid ? ' · Tu cuenta' : ''}
+              </small>
+            </td>
+
+            <td>
+              <span className={`application-badge role-${r.profileExists ? r.role : 'student'}`}>
+                {r.profileExists
+                  ? roleLabels[r.role] || 'Sin rol'
+                  : 'Estudiante'}
+              </span>
+            </td>
+
+            <td>
+              <span className={`application-badge access-${access(r)}`}>
+                {accessLabel(r)}
+              </span>
+            </td>
+
+            <td>
+              <div className="admin-user-actions">
+                <button
+                  type="button"
+                  className="application-review-button"
+                  onClick={() => open(r)}
+                >
+                  Ver
+                </button>
+              </div>
+            </td>
+
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    {!visible.length && (
+      <p className="admin-empty">
+        No se encontraron usuarios.
+      </p>
+    )}
+  </div>
+)}
     {current&&edit&&<AdminModal busy={busy} label="Detalle del usuario" onClose={close}>
       {error&&<p role="alert" className="admin-error">{error}</p>}{message&&<p className="note" role="status">{message}</p>}
       <div className="admin-detail"><div className="admin-section-heading"><h2>{current.name}</h2></div><dl className="admin-detail-grid"><dt>Correo</dt><dd>{current.email||'Sin correo registrado'}</dd><dt>Verificación</dt><dd>{!current.authExists?'Sin cuenta de acceso':current.emailVerified?'Correo verificado':'Correo sin verificar'}</dd><dt>Acceso</dt><dd>{accessLabel(current)}</dd>{current.studentNumber&&<><dt>Carné</dt><dd>{current.studentNumber}</dd></>}</dl>
@@ -96,4 +161,5 @@ export default function Users(){
       </form>
     </AdminModal>}
   </section>;
+
 }
