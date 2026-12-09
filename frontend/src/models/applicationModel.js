@@ -62,4 +62,13 @@ export async function downloadApplicationReport(term, scope) {
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+export function reviewApplication(id, data) {
+  return api(`/applications/${encodeURIComponent(id)}/review`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  });
+}
 
+export function getAvailableEquipment() {
+  return api('/administration/inventory');
+}

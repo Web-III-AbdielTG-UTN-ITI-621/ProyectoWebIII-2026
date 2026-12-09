@@ -1,11 +1,12 @@
-
 import { Router } from 'express';
+
 import {
   list,
   create,
   submit,
   correction,
-  report
+  report,
+  review
 } from '../controllers/applicationController.js';
 
 import {
@@ -13,6 +14,8 @@ import {
   requireProfile,
   allowRoles
 } from '../middlewares/auth.js';
+
+import { registerLoanOperation } from '../services/loanService.js';
 
 const router = Router();
 
@@ -30,7 +33,11 @@ router.get(
   report
 );
 
-router.post('/', allowRoles('student'), create);
+router.post(
+  '/',
+  allowRoles('student'),
+  create
+);
 
 router.post(
   '/:id/submit',
@@ -44,5 +51,29 @@ router.patch(
   correction
 );
 
-export default router;
+router.patch(
+  '/:id/review',
+  allowRoles('supervisor', 'administrator'),
+  review
+);
 
+router.patch(
+  '/:id/operation',
+  allowRoles('administrator', 'delivery'),
+  async (request, response, next) => {
+    try {
+      const result = await registerLoanOperation(
+        request.params.id,
+        request.body,
+        request.user.uid,
+        request.profile.role
+      );
+
+      response.json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+export default router;

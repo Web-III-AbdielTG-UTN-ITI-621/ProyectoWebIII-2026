@@ -3,3 +3,88 @@
 .document-validation-error ul { margin: 6px 0 0; padding-left: 20px; }
 .document-validation-error p { margin: 8px 0 0; }
 .document-validation-note { margin: 0 0 12px; padding: 4px 0 8px 12px; font-size: .8rem; color: #687985; line-height: 1.55; }
+.review-decision {
+  margin-top: 25px;
+  margin-bottom: 25px;
+  padding: 24px;
+  border: 1px solid #dce3e8;
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.review-decision h2 {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
+.review-decision label {
+  display: block;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+.review-decision select,
+.review-decision textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1e293b;
+  font: inherit;
+}
+
+.review-decision textarea {
+  resize: vertical;
+}
+
+.review-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.review-approve-button,
+.review-reject-button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+}
+
+.review-approve-button {
+  background-color: #15803d;
+}
+
+.review-approve-button:hover:not(:disabled) {
+  background-color: #166534;
+}
+
+.review-reject-button {
+  background-color: #b91c1c;
+}
+
+.review-reject-button:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.review-decision-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .review-decision {
+    padding: 16px;
+  }
+
+  .review-decision-actions {
+    flex-direction: column;
+  }
+}

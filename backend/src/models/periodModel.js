@@ -42,3 +42,6 @@ export async function getStaffWork(uid,role,includeOperations=true){
   const {nextBoundary,serverNow}=publicPeriod(c,now);
   return {assignments,tasks,operations,currentId:c.currentId,nextBoundary,serverNow};
 }
+export async function getPeriodConfigurationInTransaction(tx) {
+  return fromSnapshot(await tx.get(ref));
+}

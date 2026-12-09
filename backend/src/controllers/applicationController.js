@@ -1,6 +1,7 @@
 import { changeCorrection } from '../services/correctionService.js';
 import { listApplications,createApplication,submitLoanApplication } from '../services/applicationService.js';
 import { createApplicationReport } from '../services/applicationReport.js';
+import { reviewApplication } from '../models/applicationModel.js';
 export async function list(request,response,next){try{response.json(await listApplications(request.profile.role,request.user.uid));}catch(error){next(error);}}
 export async function create(request,response,next){try{response.status(201).json(await createApplication(request.user,request.body,request.profile));}catch(error){next(error);}}
 export async function submit(request,response,next){try{response.json(await submitLoanApplication(request.user,request.params.id));}catch(error){next(error);}}
@@ -65,6 +66,20 @@ const filtered = applications.filter(a => {
 
     response.send(Buffer.from(pdf));
 
+  } catch (error) {
+    next(error);
+  }
+}
+export async function review(request, response, next) {
+  try {
+    const result = await reviewApplication(
+      request.params.id,
+      request.body,
+      request.user.uid,
+      request.profile.role
+    );
+
+    response.json(result);
   } catch (error) {
     next(error);
   }
