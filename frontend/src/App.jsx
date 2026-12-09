@@ -15,6 +15,7 @@ import Inventory from './views/Inventory';
 import StaffWork from './views/StaffWork';
 import Users from './views/Users';
 import ScrollToTop from './components/ScrollToTop';
+import Notifications from './views/Notifications';
 
 function CreateProfile() {
   const { user, profile, profileError, loading } = useAuth();
@@ -103,6 +104,21 @@ function Application() {
           <Route index element={<Dashboard />} />
 
           <Route path="profile" element={<Profile />} />
+
+          <Route
+              path="notifications"
+              element={
+                  <RoleOnly roles={[
+                      'student',
+                      'administrator',
+                      'supervisor',
+                      'technician',
+                      'delivery'
+                  ]}>
+                      <Notifications />
+                  </RoleOnly>
+              }
+          />
 
           <Route
             path="applications"

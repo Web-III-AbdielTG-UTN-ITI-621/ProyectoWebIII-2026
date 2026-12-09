@@ -11,7 +11,14 @@ import {
 } from '../validators/periodRules.js';
 import { db, serverTimestamp } from '../config/firebase.js';
 import { pendingRejectionsRef, resolveRejection } from './documentRejectionModel.js';
-const collection=db.collection('applications');
+import {
+    createNotificationInTransaction,
+    notifyRecipientsInTransaction
+} from './notificationModel.js';
+
+import {
+    getStaffRecipients
+} from '../services/notificationRecipients.js';const collection=db.collection('applications');
 const fail=(message,status)=>Object.assign(new Error(message),{status});
 const millis=d=>d.createdAt?.toMillis?.()??0;
 export function latestDocuments(documents){
@@ -63,9 +70,38 @@ export async function submitApplication(userId,applicationId,expected,period,val
     const latest=latestDocuments(uploaded.docs.map(d=>({...d.data(),id:d.id})));
     const required=requiredDocumentTypes(a.scholarshipType);
     for(const type of required){const doc=latest.get(type);if(a.documentRejections?.[type]?.requiresReplacement||!doc||doc.id!==expected[type]||doc.periodId!==period.id||!['validated','manual_review'].includes(doc.validation?.status))throw fail('Los documentos cambiaron o no están validados para esta convocatoria. Actualiza la página y vuelve a intentarlo.',409);}
+    const supervisors = await getStaffRecipients(
+    tx,
+    currentPeriod,
+    record?.campus || a.academicCampus,
+    'supervisors'
+);
     for(const type of required){if(validations[type])tx.update(db.collection('documents').doc(expected[type]),{validation:validations[type]});}
     tx.update(reference,{status:'pending_review',periodId:period.id,academicTerm:period.academicTerm,submittedAt:serverTimestamp(),periodSnapshot:studentPeriodSnapshot(currentPeriod),...(record?{applicantName:record.fullName,studentNumber:record.studentNumber,academicCampus:canonicalCampus(record.campus)||null}:{}),documentRejections:Object.fromEntries(Object.entries(a.documentRejections||{}).map(([type,observation])=>[type,resolveRejection(observation)]))});
     tx.update(profileRef,{scholarshipLocked:true});
+    createNotificationInTransaction(tx, {
+        recipientId: userId,
+        recipientRole: 'student',
+        type: 'application_submitted',
+        title: 'Solicitud presentada',
+        message: 'Tu solicitud de préstamo fue enviada correctamente. Ahora se encuentra pendiente de revisión.',
+        referenceId: applicationId,
+        referenceType: 'application',
+        route: '/app',
+        eventKey: `application_submitted:${applicationId}`
+    });
+
+
+notifyRecipientsInTransaction(tx, supervisors, {
+    type: 'application_pending_review',
+    title: 'Nueva solicitud de préstamo',
+    message: `${record?.fullName || user.data().name || 'Un estudiante'} presentó una solicitud pendiente de revisión.`,
+    referenceId: applicationId,
+    referenceType: 'application',
+    route: `/app/review/${applicationId}`,
+    eventKey: `application_pending_review:${applicationId}`
+});
+
     return {id:applicationId,status:'pending_review'};
   });
 }
@@ -128,6 +164,19 @@ export async function reviewApplication(id, input, uid, role) {
         correctionTypes: []
       });
 
+      createNotificationInTransaction(tx, {
+          recipientId: application.userId,
+          recipientRole: 'student',
+          type: 'application_rejected',
+          title: 'Solicitud rechazada',
+          message: `Tu solicitud de préstamo fue rechazada. Motivo: ${reason.trim()}`,
+          referenceId: id,
+          referenceType: 'application',
+          route: '/app',
+          eventKey: `application_rejected:${id}`
+      });
+
+
       return { id, status: 'rejected' };
     }
 
@@ -179,6 +228,12 @@ export async function reviewApplication(id, input, uid, role) {
         !equipment.accessories?.charger) {
       throw fail('La computadora no cumple las condiciones del préstamo.', 409);
     }
+    const deliveryStaff = await getStaffRecipients(
+    tx,
+    config.periods[application.periodId],
+    campus,
+    'delivery'
+);
 
     tx.update(reference, {
       status: 'approved',
@@ -201,6 +256,30 @@ export async function reviewApplication(id, input, uid, role) {
       updatedAt: serverTimestamp(),
       updatedBy: uid
     });
+
+    createNotificationInTransaction(tx, {
+        recipientId: application.userId,
+        recipientRole: 'student',
+        type: 'application_approved',
+        title: 'Solicitud aprobada',
+        message: `Tu solicitud fue aprobada. Se te ha asignado la computadora ${equipment.assetCode}. Consulta las fechas y horarios de entrega.`,
+        referenceId: id,
+        referenceType: 'application',
+        route: '/app',
+        eventKey: `application_approved:${id}`
+    });
+
+
+    notifyRecipientsInTransaction(tx, deliveryStaff, {
+        type: 'equipment_pending_delivery',
+        title: 'Equipo pendiente de entrega',
+        message: `La computadora ${equipment.assetCode} fue reservada para ${application.applicantName || 'un estudiante'}.`,
+        referenceId: id,
+        referenceType: 'application',
+        route: '/app/deliveries',
+        eventKey: `equipment_pending_delivery:${id}`
+    });
+
 
     return {
       id,
