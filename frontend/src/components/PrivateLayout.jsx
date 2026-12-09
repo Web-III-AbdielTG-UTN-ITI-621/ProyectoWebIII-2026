@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
+﻿import { Link, NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
 import { signOut, sendEmailVerification } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { useAuth } from '../controllers/useAuth';
@@ -10,7 +10,6 @@ const navigation = {
   student: [
     { path: '/app', title: 'Resumen' },
     { path: '/app/presentar', title: 'Mi solicitud' },
-    { path: '/app/incidents', title: 'Reportar fallas' },
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ],
@@ -19,7 +18,6 @@ const navigation = {
     { path: '/app/inventory', title: 'Inventario' },
     { path: '/app/users', title: 'Usuarios' },
     { path: '/app/applications', title: 'Solicitudes' },
-    { path: '/app/incidents', title: 'Incidencias' },
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ],
@@ -27,20 +25,17 @@ const navigation = {
     { path: '/app', title: 'Inicio' },
     { path: '/app/applications', title: 'Solicitudes' },
     { path: '/app/inventory', title: 'Inventario' },
-    { path: '/app/incidents', title: 'Incidencias' },
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ],
   delivery: [
     { path: '/app', title: 'Inicio' },
     { path: '/app/deliveries', title: 'Entregas y devoluciones' },
-    { path: '/app/incidents', title: 'Incidencias' },
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ],
   technician: [
     { path: '/app', title: 'Inicio' },
-    { path: '/app/incidents', title: 'Incidencias técnicas' },
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ]
