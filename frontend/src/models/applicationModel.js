@@ -1,3 +1,4 @@
+import { API_URL } from '../services/api';
 import { api } from '../services/api';
 import { auth } from '../services/firebase';
 
@@ -19,7 +20,7 @@ export async function viewDocument(id) {
   const tab = window.open('', '_blank');
   try {
     const token = await auth.currentUser.getIdToken();
-    const response = await fetch(`/api/documents/${encodeURIComponent(id)}/file`, {
+    const response = await fetch(`${API_URL}/api/documents/${encodeURIComponent(id)}/file`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     if (!response.ok) throw new Error('No se pudo abrir el documento.');
@@ -37,7 +38,7 @@ export async function downloadApplicationReport(term, scope) {
   const params = new URLSearchParams({ term, scope });
 
   const response = await fetch(
-    `/api/applications/report?${params.toString()}`,
+    `${API_URL}/api/applications/report?${params.toString()}`,
     {
       headers: {
         Authorization: `Bearer ${token}`

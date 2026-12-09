@@ -14,7 +14,7 @@ export function selectInventoryReport(records,filter='all',search='',campus='all
   const q=norm(search.trim());
   return records.filter(r=>matchesCampus(r.campus,campus) && (filter==='all'||(filter==='unavailable'?!['available','loaned'].includes(r.status):r.status===filter)) && norm(`${r.assetCode} ${r.brand} ${r.model} ${r.serialNumber}`).includes(q));
 }
-const logoPath=new URL('../../../frontend/src/assets/apoyotec-logo.png',import.meta.url);
+const logoPath=new URL('../../assets/apoyotec-logo.png',import.meta.url);
 const locale = (a,b)=>String(a??'').localeCompare(String(b??''),'es',{sensitivity:'base',numeric:true});
 const val = value => value===null||value===undefined||value===''?'—':String(value);
 const accessoryText = record => record.accessories && typeof record.accessories==='object' ? Object.entries({charger:'Cargador',case:'Estuche',mouse:'Ratón'}).filter(([k])=>record.accessories[k]===true).map(([,v])=>v).join(', ')||'Ninguno' : 'Sin registrar';

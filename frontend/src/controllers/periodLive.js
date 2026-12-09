@@ -1,8 +1,9 @@
+import { API_URL } from '../services/api';
 // Shared public channel: a single connection per browser tab, no private data.
 // Ordinary HTTP polling remains available if the hosting proxy buffers SSE.
 export const FALLBACK_MS=3000;
 export const signature=value=>value?JSON.stringify([value.configurationRevision,value.period?.id,value.period?.revision,value.period?.phase,value.period?.next,value.period?.status,value.today]):'';
-export async function getPublicPeriod(signal){const response=await fetch('/api/periods/current',{cache:'no-store',signal});if(!response.ok)throw new Error('No se pudo consultar la convocatoria. Intenta nuevamente.');return response.json();}
+export async function getPublicPeriod(signal){const response=await fetch(`${API_URL}/api/periods/current`,{cache:'no-store',signal});if(!response.ok)throw new Error('No se pudo consultar la convocatoria. Intenta nuevamente.');return response.json();}
 const listeners=new Set();
 let state={data:null,error:''},source=null,timer=null,watchdog=null,healthy=false,controller=null,run=0;
 let lastMessage=0;
@@ -37,7 +38,7 @@ function markUnavailable(){if(healthy){healthy=false;plan();}}
 function start(){
   refresh();
   if(typeof EventSource!=='undefined'){
-    source=new EventSource('/api/periods/stream');
+    source=new EventSource(`${API_URL}/api/periods/stream`);
     source.addEventListener('period',e=>{try{const value=JSON.parse(e.data);if(!Number.isFinite(value?.serverNow))throw new Error('Invalid period');markHealthy();accept(value);}catch{markUnavailable();}});
     source.addEventListener('heartbeat',()=>{if(healthy)markHealthy();});
     source.addEventListener('unavailable',markUnavailable);

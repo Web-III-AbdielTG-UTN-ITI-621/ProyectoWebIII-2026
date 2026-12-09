@@ -1,4 +1,3 @@
-
 import express from 'express';
 import cors from 'cors';
 
@@ -16,12 +15,37 @@ import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
 
+// Orígenes autorizados para desarrollo y producción
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://apoyotec-fe497.web.app',
+    'https://apoyotec-fe497.firebaseapp.com',
+    ...(process.env.FRONTEND_ORIGIN || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean)
+];
+
+// Configuración de CORS
 app.use(cors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173'
+    origin(origin, callback) {
+
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        const error = new Error('Origen no autorizado.');
+        error.status = 403;
+
+        return callback(error);
+    }
 }));
 
+// Procesamiento de solicitudes JSON
 app.use(express.json({ limit: '1mb' }));
 
+// Verificación del estado del servidor
 app.get('/api/health', (_request, response) =>
     response.json({
         service: 'ApoyoTec',
@@ -29,6 +53,7 @@ app.get('/api/health', (_request, response) =>
     })
 );
 
+// Rutas de la aplicación
 app.use('/api/users', userRoutes);
 app.use('/api/academic', academicRoutes);
 app.use('/api/applications', applicationRoutes);
@@ -41,21 +66,25 @@ app.use('/api/administration', administrationRoutes);
 app.use('/api/periods', periodRoutes);
 app.use('/api/notifications', notificationRoutes);
 
+// Manejo de rutas inexistentes
 app.use((_request, response) =>
     response.status(404).json({
         message: 'No se encontró la operación solicitada.'
     })
 );
 
+// Manejo centralizado de errores
 app.use((error, _request, response, _next) => {
 
     if (error.code === 'LIMIT_FILE_SIZE') {
+
         return response.status(413).json({
             message: 'El archivo supera el tamaño permitido de 8 MB.'
         });
     }
 
     if (error.status && error.status < 500) {
+
         return response.status(error.status).json({
             message: error.message,
             issues: error.issues || []
@@ -63,6 +92,7 @@ app.use((error, _request, response, _next) => {
     }
 
     if (error.status === 503) {
+
         return response.status(503).json({
             message: error.message
         });

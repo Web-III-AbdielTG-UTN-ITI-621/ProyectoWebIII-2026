@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const { PDFDocument, StandardFonts, rgb } = pdfLib;
 
 const logoPath = new URL(
-  '../../../frontend/src/assets/apoyotec-logo.png',
+  '../../assets/apoyotec-logo.png',
   import.meta.url
 );
 

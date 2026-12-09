@@ -1,3 +1,4 @@
+import { API_URL } from '../services/api';
 import { api } from '../services/api';
 import { auth } from '../services/firebase';
 
@@ -28,7 +29,7 @@ export const resolveSupportTicket = id => api(`/support/${encodeURIComponent(id)
 
 export async function loadSupportImage(ticketId, messageId) {
   const token = await auth.currentUser.getIdToken();
-  const response = await fetch(`/api/support/${encodeURIComponent(ticketId)}/messages/${encodeURIComponent(messageId)}/image`, {
+  const response = await fetch(`${API_URL}/api/support/${encodeURIComponent(ticketId)}/messages/${encodeURIComponent(messageId)}/image`, {
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!response.ok) throw new Error('No se pudo abrir la imagen.');

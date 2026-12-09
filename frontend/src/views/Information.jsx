@@ -1,3 +1,4 @@
+import { API_URL } from '../services/api';
 import {campusLabels} from '../models/campusCatalog';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,8 +10,8 @@ import {usePeriod,publicAnnouncement} from '../controllers/usePeriod';
 
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim();
 const templates = {
-  scholarship: '/api/templates/scholarship', nonScholarship: '/api/templates/non-scholarship',
-  guarantor: '/api/templates/guarantor', avatar: '/api/templates/avatar', socioeconomic: '/api/templates/socioeconomic'
+  scholarship: `${API_URL}/api/templates/scholarship`, nonScholarship: `${API_URL}/api/templates/non-scholarship`,
+  guarantor: `${API_URL}/api/templates/guarantor`, avatar: `${API_URL}/api/templates/avatar`, socioeconomic: `${API_URL}/api/templates/socioeconomic`
 };
 function TemplateLink({ href, description, label = 'Ver plantilla' }) {
   return <a className="template-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Consultar PDF: ${description}`}>{label}</a>;
