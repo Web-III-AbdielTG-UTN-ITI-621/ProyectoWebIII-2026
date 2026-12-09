@@ -43,7 +43,7 @@ async function pdfRows(bytes,{visual=false,extractText=true,regions={}}={}){
     ({getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs'));
     assetRoot=dirname(require.resolve('pdfjs-dist/package.json'));
   }catch{throw serviceUnavailable();}
-  const task=getDocument({data:Uint8Array.from(bytes),disableFontFace:true,isEvalSupported:false,useSystemFonts:true,stopAtErrors:true,standardFontDataUrl:join(assetRoot,'standard_fonts')+sep,cMapUrl:join(assetRoot,'cmaps')+sep,cMapPacked:true,canvasMaxAreaInBytes:32*1024*1024});
+  const task=getDocument({data:Uint8Array.from(bytes),disableFontFace:false,isEvalSupported:false,useSystemFonts:true,stopAtErrors:true,standardFontDataUrl:join(assetRoot,'standard_fonts')+sep,cMapUrl:join(assetRoot,'cmaps')+sep,cMapPacked:true,canvasMaxAreaInBytes:32*1024*1024});
   let visible=false;
   try{
     const pdf=await task.promise;
