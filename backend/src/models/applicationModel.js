@@ -1,6 +1,14 @@
-import { canonicalCampus } from '../validators/campusCatalog.js';
-import { assertOpenInTransaction } from './periodModel.js';
-import { isOngoing, studentPeriodSnapshot, assertCampus } from '../validators/periodRules.js';
+﻿import { canonicalCampus } from '../validators/campusCatalog.js';
+import {
+  assertOpenInTransaction,
+  getPeriodConfigurationInTransaction
+} from './periodModel.js';
+import {
+  isOngoing,
+  studentPeriodSnapshot,
+  assertCampus,
+  canSupervise
+} from '../validators/periodRules.js';
 import { db, serverTimestamp } from '../config/firebase.js';
 import { pendingRejectionsRef, resolveRejection } from './documentRejectionModel.js';
 const collection=db.collection('applications');
@@ -63,3 +71,141 @@ export async function submitApplication(userId,applicationId,expected,period,val
 }
 export async function getApplications(role,userId){const query=role==='student'?collection.where('userId','==',userId):collection;const result=await query.get();return result.docs.map(document=>({id:document.id,...document.data()}));}
 export function getApplication(id){return collection.doc(id).get();}
+export async function reviewApplication(id, input, uid, role) {
+  const { decision, reason, assetCode } = input;
+
+  if (!['approved', 'rejected'].includes(decision)) {
+    throw fail('La decisión no es válida.', 400);
+  }
+
+  if (decision === 'rejected' &&
+      (typeof reason !== 'string' ||
+       reason.trim().length < 10 ||
+       reason.trim().length > 500)) {
+    throw fail('Indica un motivo de rechazo de 10 a 500 caracteres.', 400);
+  }
+
+  if (decision === 'approved' &&
+      (typeof assetCode !== 'string' ||
+       !/^[A-Z0-9][A-Z0-9-]{2,31}$/.test(assetCode))) {
+    throw fail('Selecciona una computadora válida.', 400);
+  }
+
+  const reference = collection.doc(id);
+
+  return db.runTransaction(async tx => {
+    const snapshot = await tx.get(reference);
+    const actor = await tx.get(db.collection('users').doc(uid));
+    const config = await getPeriodConfigurationInTransaction(tx);
+
+    if (!actor.exists || actor.data().active !== true ||
+        actor.data().role !== role ||
+        !['administrator', 'supervisor'].includes(role)) {
+      throw fail('No tienes permiso.', 403);
+    }
+
+    if (!snapshot.exists) {
+      throw fail('Solicitud no encontrada.', 404);
+    }
+
+    const application = snapshot.data();
+
+    if (role === 'supervisor' &&
+        !canSupervise(application, config, uid)) {
+      throw fail('No tienes permiso para revisar esta solicitud.', 403);
+    }
+
+    if (application.status !== 'pending_review') {
+      throw fail('La solicitud no está pendiente de revisión.', 409);
+    }
+
+    if (decision === 'rejected') {
+      tx.update(reference, {
+        status: 'rejected',
+        rejectionReason: reason.trim(),
+        reviewedBy: uid,
+        reviewedAt: serverTimestamp(),
+        correctionTypes: []
+      });
+
+      return { id, status: 'rejected' };
+    }
+
+    if (application.correctionTypes?.length) {
+      throw fail('La solicitud tiene correcciones pendientes.', 409);
+    }
+
+    const documents = await tx.get(
+      db.collection('documents').where('applicationId', '==', id)
+    );
+
+    const latest = latestDocuments(
+      documents.docs.map(d => ({ ...d.data(), id: d.id }))
+    );
+
+    for (const type of requiredDocumentTypes(application.scholarshipType)) {
+      const document = latest.get(type);
+
+      if (!document ||
+          document.periodId !== application.periodId ||
+          application.documentRejections?.[type]?.requiresReplacement ||
+          !['validated', 'manual_review'].includes(document.validation?.status)) {
+        throw fail('Hay documentos pendientes o inválidos.', 409);
+      }
+    }
+
+    const equipmentRef = db.collection('inventory').doc(assetCode);
+    const equipmentSnapshot = await tx.get(equipmentRef);
+
+    if (!equipmentSnapshot.exists) {
+      throw fail('La computadora no existe.', 404);
+    }
+
+    const equipment = equipmentSnapshot.data();
+
+    if (equipment.status !== 'available' ||
+        equipment.enabledForLoan === false ||
+        equipment.currentLoanId) {
+      throw fail('La computadora ya no está disponible.', 409);
+    }
+
+    const campus = canonicalCampus(application.academicCampus);
+
+    if (!campus || canonicalCampus(equipment.campus) !== campus) {
+      throw fail('La computadora no pertenece a la sede del estudiante.', 409);
+    }
+
+    if (!['good', 'excellent', 'fair'].includes(equipment.condition) ||
+        !equipment.accessories?.charger) {
+      throw fail('La computadora no cumple las condiciones del préstamo.', 409);
+    }
+
+    tx.update(reference, {
+      status: 'approved',
+      assetCode: equipment.assetCode,
+      equipmentId: equipmentSnapshot.id,
+      loanCampus: campus,
+      deliveryCampus: campus,
+      returnCampus: campus,
+      reviewedBy: uid,
+      reviewedAt: serverTimestamp(),
+      assignedAt: serverTimestamp(),
+      correctionTypes: [],
+      rejectionReason: ''
+    });
+
+    tx.update(equipmentRef, {
+      status: 'reserved',
+      enabledForLoan: false,
+      currentLoanId: id,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid
+    });
+
+    return {
+      id,
+      status: 'approved',
+      assetCode: equipment.assetCode
+    };
+  });
+}

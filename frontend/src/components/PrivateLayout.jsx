@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
+﻿import { Link, NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
 import { signOut, sendEmailVerification } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { useAuth } from '../controllers/useAuth';
@@ -28,17 +28,17 @@ const navigation = {
     { path: '/app/support', title: 'Ayuda y soporte' },
     { path: '/app/profile', title: 'Mi perfil' }
   ],
- delivery: [
-  { path: '/app', title: 'Inicio' },
-  { path: '/app/deliveries', title: 'Entregas y devoluciones' },
-  { path: '/app/support', title: 'Ayuda y soporte' },
-  { path: '/app/profile', title: 'Mi perfil' }
-],
-technician: [
-  { path: '/app', title: 'Inicio' },
-  { path: '/app/support', title: 'Ayuda y soporte' },
-  { path: '/app/profile', title: 'Mi perfil' }
-]
+  delivery: [
+    { path: '/app', title: 'Inicio' },
+    { path: '/app/deliveries', title: 'Entregas y devoluciones' },
+    { path: '/app/support', title: 'Ayuda y soporte' },
+    { path: '/app/profile', title: 'Mi perfil' }
+  ],
+  technician: [
+    { path: '/app', title: 'Inicio' },
+    { path: '/app/support', title: 'Ayuda y soporte' },
+    { path: '/app/profile', title: 'Mi perfil' }
+  ]
 };
 function VerifyEmail({ user, refreshSession }) {
   const [message, setMessage] = useState('');

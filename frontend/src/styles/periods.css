@@ -32,3 +32,109 @@
 
 /* History filters are independent of the current event. */
 .staff-history{max-width:1180px}.staff-history-filters{display:flex;flex-wrap:wrap;gap:24px;margin:28px 0 18px}.staff-history-filters label{display:grid;gap:6px;min-width:min(220px,100%);font-size:.8rem;color:var(--muted)}.staff-history-filters select{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0;min-width:0}.staff-history-filters select:focus{outline:2px solid #b8582a;outline-offset:2px}.staff-history td small{display:block;color:var(--muted);font-size:.75rem;margin-top:4px}.staff-history .admin-table{min-width:640px}
+/* Registro de entregas y devoluciones */
+
+.operation-form {
+  max-width: 650px;
+  margin-top: 25px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dce3e8;
+  border-radius: 12px;
+}
+
+.operation-form h2 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+
+.operation-form label {
+  display: block;
+  font-weight: 600;
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+.operation-form select,
+.operation-form textarea {
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+}
+
+.operation-form textarea {
+  resize: vertical;
+}
+
+.operation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.operation-button {
+  border: none;
+  border-radius: 8px;
+  background: #15803d;
+  color: #fff;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.operation-button:hover:not(:disabled) {
+  background: #166534;
+}
+
+.operation-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.operation-cancel {
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.operation-completed,
+.operation-pending {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.operation-completed {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.operation-pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.operation-success {
+  padding: 12px;
+  border-radius: 8px;
+  color: #166534;
+  background: #dcfce7;
+}
+
+.operation-warning {
+  padding: 12px;
+  border-radius: 8px;
+  color: #92400e;
+  background: #fef3c7;
+}

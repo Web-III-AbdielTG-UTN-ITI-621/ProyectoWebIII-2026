@@ -10,3 +10,14 @@ export const resolveIncident = id => api(`/incidents/${encodeURIComponent(id)}/r
 export const allowCorrection = (id, type, enabled) => api(`/applications/${encodeURIComponent(id)}/correction`, {
   method: 'PATCH', body: JSON.stringify({ type, enabled })
 });
+export function updateTechnicalIncident(id, data) {
+  return api(`/incidents/${encodeURIComponent(id)}/technical`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  });
+}
+export function getReplacementEquipment(id) {
+  return api(
+    `/incidents/${encodeURIComponent(id)}/replacements`
+  );
+}
