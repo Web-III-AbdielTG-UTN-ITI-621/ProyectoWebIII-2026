@@ -12,7 +12,49 @@ const labels={delivery:'Entrega',returns:'Devolución'};
 export default function StaffWork({standalone=false}){
  const {profile,user}=useAuth();const [term,setTerm]=useState('all'),[scope,setScope]=useState('pending');const [data,setData]=useState(null),[error,setError]=useState('');
  const {data:live}=usePeriod();const liveKey=signature(live);
- useEffect(()=>{let active=true,version=0,timer;async function load(){clearTimeout(timer);const n=++version;let delay=15000;try{const result=await api('/periods/staff'+(standalone?'':'?operations=0'));if(active&&n===version){setData(result);setError('');if(result.nextBoundary&&result.serverNow)delay=Math.max(100,Math.min(delay,result.nextBoundary-result.serverNow+100));}}catch(e){if(active&&n===version)setError(e.message);}finally{if(active&&n===version)timer=setTimeout(load,delay);}}load();window.addEventListener('focus',load);return()=>{active=false;clearTimeout(timer);window.removeEventListener('focus',load);};},[profile?.role,user?.uid,standalone,liveKey]);
+useEffect(() => {
+  if (!user?.uid || !['supervisor', 'delivery', 'technician'].includes(profile?.role)) {
+    return;
+  }
+
+  let active = true, version = 0, timer;
+
+  async function load() {
+    clearTimeout(timer);
+    const n = ++version;
+    let delay = 15000;
+
+    try {
+      const result = await api('/periods/staff' + (standalone ? '' : '?operations=0'));
+
+      if (active && n === version) {
+        setData(result);
+        setError('');
+
+        if (result.nextBoundary && result.serverNow) {
+          delay = Math.max(100, Math.min(delay, result.nextBoundary - result.serverNow + 100));
+        }
+      }
+    } catch (e) {
+      if (active && n === version) {
+        setError(e.message);
+      }
+    } finally {
+      if (active && n === version) {
+        timer = setTimeout(load, delay);
+      }
+    }
+  }
+
+  load();
+  window.addEventListener('focus', load);
+
+  return () => {
+    active = false;
+    clearTimeout(timer);
+    window.removeEventListener('focus', load);
+  };
+}, [profile?.role, user?.uid, standalone, liveKey]);
  const operations=data?.operations||data?.tasks||[];const tasks=filterHistory(operations,term,scope,a=>a.completed?'completed':'pending');
  const event=data&&staffEvent(data.assignments||[],data.currentId,profile?.role);
  if(standalone)return <section className="dashboard-content staff-history"><h1>Entregas y devoluciones</h1><p className="secondary-text">Consulta las operaciones de tu sede de trabajo, incluidas las de convocatorias anteriores.</p>

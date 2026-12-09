@@ -22,3 +22,51 @@ export async function downloadInventoryReport(status,search,campus='all'){
   if(!res.headers.get('content-type')?.includes('application/pdf'))throw new Error('No se recibió un reporte válido.');
   const url=URL.createObjectURL(await res.blob());const link=document.createElement('a');link.href=url;link.download='inventario-apoyotec.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+
+
+export async function downloadUserReport(role, status, search) {
+  const token = await auth.currentUser?.getIdToken();
+
+  if (!token) {
+    throw new Error('Inicia sesión nuevamente.');
+  }
+
+  const query = new URLSearchParams({
+    role,
+    status,
+    search: search.trim()
+  });
+
+  const res = await fetch(
+    `/api${base}/users/report?${query}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(
+      error?.message || 'No se pudo generar el reporte.'
+    );
+  }
+
+  if (!res.headers.get('content-type')?.includes('application/pdf')) {
+    throw new Error('No se recibió un reporte válido.');
+  }
+
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'usuarios-apoyotec.pdf';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+

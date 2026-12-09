@@ -45,3 +45,104 @@
 .admin-verification-confirm input{margin-top:3px;flex-shrink:0}
 .admin-modal .admin-user-editor{margin-top:18px;padding-top:18px;border-top:1px solid var(--line,#ddd)}
 @media(max-width:700px){.admin-stats.verification-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Etiquetas de solicitudes */
+
+.application-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-neutral {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.badge-priority {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-pending_documents {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-pending_review {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-delivered {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.status-returned {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+/* Roles de usuarios */
+
+.role-administrator {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.role-supervisor {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.role-student {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.role-technician {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.role-delivery {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+/* Estados de acceso */
+
+.access-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.access-inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.access-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+button.application-review-button {
+  border: none;
+  cursor: pointer;
+}
