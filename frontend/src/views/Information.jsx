@@ -7,6 +7,7 @@ import Footer from '../components/Footer';
 import ScheduleHours from '../components/ScheduleHours';
 import '../styles/announcement.css';
 import {usePeriod,publicAnnouncement} from '../controllers/usePeriod';
+import '../styles/about.css';
 
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim();
 const templates = {
@@ -212,7 +213,7 @@ export function About() {
 
                 <h3>{member.name}</h3>
 
-                <p>Equipo de desarrollo</p>
+                
 
               </article>
             ))}
