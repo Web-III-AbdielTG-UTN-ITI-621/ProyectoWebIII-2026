@@ -1,0 +1,138 @@
+.about-page {
+    padding-bottom: 80px;
+}
+
+.about-intro {
+    max-width: 950px;
+    margin-bottom: 45px;
+}
+
+.about-section {
+    padding: 40px 0;
+    border-top: 1px solid #dce1e4;
+}
+
+.about-section h2 {
+    color: #233d50;
+    margin: 12px 0 20px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 500;
+}
+
+.about-team-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.about-member {
+    background: #ffffff;
+    border: 1px solid #dce1e4;
+    padding: 30px 16px;
+    text-align: center;
+    border-radius: 6px;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.about-member:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 20px rgba(35, 61, 80, 0.08);
+}
+
+.about-member-avatar {
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    background: #f7ede6;
+    color: #ad5129;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    font-weight: 600;
+    margin: 0 auto 20px;
+}
+
+.about-member h3 {
+    color: #233d50;
+    font-size: 18px;
+    margin: 0 0 8px;
+}
+
+.about-member p {
+    color: #657783;
+    font-size: 14px;
+    margin: 0;
+}
+
+.about-tech-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 30px;
+}
+
+.about-tech-card {
+    background: #ffffff;
+    border: 1px solid #dce1e4;
+    border-left: 3px solid #ad5129;
+    padding: 22px;
+    border-radius: 4px;
+}
+
+.about-tech-card h3 {
+    color: #233d50;
+    font-size: 17px;
+    margin: 0 0 12px;
+}
+
+.about-tech-card p {
+    color: #657783;
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+.about-academic p:not(.micro) {
+    color: #657783;
+    line-height: 1.8;
+    margin: 5px 0;
+}
+
+@media (max-width: 900px) {
+
+    .about-team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .about-tech-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 500px) {
+
+    .about-team-grid {
+        gap: 12px;
+    }
+
+    .about-member {
+        padding: 22px 10px;
+    }
+
+    .about-member h3 {
+        font-size: 15px;
+    }
+
+    .about-tech-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .about-section {
+        padding: 30px 0;
+    }
+
+}

@@ -88,9 +88,188 @@ export function HowItWorks() {
   </main><Footer /></>;
 }
 export function About() {
-  return <><Header /><main className="container-width section inside">
-    <p className="micro">NUESTRA RAZÓN DE SER</p><h1>Tecnología al servicio de la educación</h1>
-    <p className="long-text">ApoyoTec facilita el préstamo gratuito de dispositivos tecnológicos a estudiantes universitarios que necesitan herramientas para continuar su formación.</p>
-    <p className="long-text">Nuestro propósito es acompañar sus necesidades académicas con un proceso de solicitud, entrega y seguimiento claro y accesible.</p>
-  </main><Footer /></>;
+
+  const members = [
+    { name: 'Stacy Montero', initials: 'SM' },
+    { name: 'Daniel López', initials: 'DL' },
+    { name: 'Siany Solís', initials: 'SS' },
+    { name: 'Abdiel Torres', initials: 'AT' }
+  ];
+
+  const technologies = [
+    {
+      name: 'React',
+      description: 'Desarrollo de interfaces y componentes visuales.'
+    },
+    {
+      name: 'Vite',
+      description: 'Entorno de desarrollo y compilación del frontend.'
+    },
+    {
+      name: 'Node.js',
+      description: 'Entorno de ejecución del servidor.'
+    },
+    {
+      name: 'Express',
+      description: 'Desarrollo de la API REST y lógica del sistema.'
+    },
+    {
+      name: 'Firebase Authentication',
+      description: 'Registro, autenticación y gestión de identidad.'
+    },
+    {
+      name: 'Cloud Firestore',
+      description: 'Almacenamiento y gestión de datos en la nube.'
+    },
+    {
+      name: 'Firebase Hosting',
+      description: 'Publicación y alojamiento de la aplicación web.'
+    },
+    {
+      name: 'Firebase Cloud Messaging',
+      description: 'Envío de notificaciones push a los usuarios.'
+    },
+    {
+      name: 'Cloudflare R2',
+      description: 'Almacenamiento de documentos y archivos.'
+    },
+    {
+      name: 'Render',
+      description: 'Alojamiento y ejecución del backend.'
+    },
+    {
+      name: 'GitHub',
+      description: 'Control de versiones y colaboración del equipo.'
+    },
+    {
+      name: 'Mermaid',
+      description: 'Elaboración de diagramas UML de secuencia.'
+    }
+  ];
+
+  return (
+    <>
+      <Header />
+
+      <main className="container-width section inside about-page">
+
+        <header className="about-intro">
+          <p className="micro">ACERCA DE NOSOTROS</p>
+
+          <h1>Tecnología al servicio de la educación</h1>
+
+          <p className="long-text">
+            ApoyoTec es una plataforma web desarrollada para facilitar
+            la gestión de préstamos gratuitos de equipos tecnológicos
+            a estudiantes de la Universidad Técnica Nacional.
+          </p>
+
+          <p className="long-text">
+            El sistema centraliza las solicitudes de préstamo, la
+            revisión de documentos, la administración del inventario,
+            las entregas, devoluciones y el mantenimiento de equipos.
+            También incorpora notificaciones que permiten a los
+            usuarios mantenerse informados sobre sus trámites.
+          </p>
+        </header>
+
+        <section className="about-section">
+
+          <p className="micro">01 · NUESTRO PROYECTO</p>
+          <h2>ApoyoTec</h2>
+
+          <p className="long-text">
+            Nuestro propósito es contribuir a la continuidad académica
+            de los estudiantes mediante un proceso de préstamo
+            organizado, accesible y seguro, facilitando el acceso a
+            herramientas tecnológicas necesarias para su formación.
+          </p>
+
+        </section>
+
+        <section className="about-section">
+
+          <p className="micro">02 · EQUIPO DE DESARROLLO</p>
+          <h2>Conoce a nuestro equipo</h2>
+
+          <p className="long-text">
+            Proyecto desarrollado por estudiantes de Ingeniería en
+            Tecnologías de Información de la Universidad Técnica
+            Nacional, Sede del Pacífico.
+          </p>
+
+          <div className="about-team-grid">
+
+            {members.map(member => (
+              <article
+                className="about-member"
+                key={member.name}
+              >
+
+                <div className="about-member-avatar">
+                  {member.initials}
+                </div>
+
+                <h3>{member.name}</h3>
+
+                <p>Equipo de desarrollo</p>
+
+              </article>
+            ))}
+
+          </div>
+
+        </section>
+
+        <section className="about-section">
+
+          <p className="micro">03 · TECNOLOGÍAS UTILIZADAS</p>
+
+          <h2>Herramientas que hacen posible ApoyoTec</h2>
+
+          <p className="long-text">
+            Para el desarrollo del proyecto utilizamos tecnologías
+            web y servicios en la nube que permiten integrar la
+            interfaz, la lógica del negocio, el almacenamiento y
+            la comunicación con los usuarios.
+          </p>
+
+          <div className="about-tech-grid">
+
+            {technologies.map(technology => (
+              <article
+                className="about-tech-card"
+                key={technology.name}
+              >
+
+                <h3>{technology.name}</h3>
+
+                <p>{technology.description}</p>
+
+              </article>
+            ))}
+
+          </div>
+
+        </section>
+
+        <section className="about-section about-academic">
+
+          <p className="micro">04 · INFORMACIÓN ACADÉMICA</p>
+
+          <h2>Universidad Técnica Nacional</h2>
+
+          <p>Sede del Pacífico</p>
+          <p>Ingeniería en Tecnologías de Información</p>
+          <p>ITI-621 – Tecnologías y Sistemas Web III</p>
+          <p>III Cuatrimestre, 2026</p>
+
+        </section>
+
+      </main>
+
+      <Footer />
+    </>
+  );
 }
+
